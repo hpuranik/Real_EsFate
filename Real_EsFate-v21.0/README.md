@@ -60,6 +60,16 @@ Parcel boundaries are spatial geometry, not property valuations. The county parc
 - Monte Carlo remains a user-assumption scenario simulator, not a probability-of-profit model.
 - Historical backtesting, geographic holdouts, temporal leakage controls, calibration, and model approval remain required before predictive claims.
 
+## Database migrations
+
+SQLite local development creates SQLAlchemy tables at backend startup. For PostgreSQL, apply all migrations in order:
+
+1. backend/db/migrations/001_initial.sql
+2. backend/db/migrations/002_context_observations.sql
+3. backend/db/migrations/003_parcel_snapshots.sql
+
+The ACS batch adapter uses the configured CENSUS_ACS_YEAR. When the Census Bureau publishes a new five-year vintage, update that environment setting; the map API exposes the expected vintage and the frontend refreshes stored block-group context when the configured vintage changes. This is release-aware refresh, not automatic discovery of future Census releases.
+
 ## Run locally
 
 Backend:
