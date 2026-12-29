@@ -82,6 +82,7 @@ uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 Frontend:
 ~~~bash
 cd Real_EsFate-v21.0/frontend
+npm install
 npm run dev
 ~~~
 
