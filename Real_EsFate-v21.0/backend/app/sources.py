@@ -83,3 +83,19 @@ async def fetch_parcel(parcel_id):
  if not isinstance(payload,dict):
   raise ValueError("Parcel provider returned an unexpected response.")
  return {"parcel_id":parcel_id,"source":"WPRDC Property API / Allegheny County","source_status":"live","retrieved_at":datetime.now(timezone.utc).isoformat(),"provider_url":str(response.url),"provider_response":payload,"limitations":["Provider fields vary by parcel and contributing dataset.","Parcel geometry is returned only if present in the provider response.","This endpoint does not calculate a parcel appraisal or investment return."]}
+
+async def fetch_parcel_geometries(bbox):
+ """Query the official Allegheny County parcel polygon service for the visible map extent."""
+ if len(bbox)!=4: raise ValueError("bbox must contain west,south,east,north.")
+ west,south,east,north=[float(x) for x in bbox]
+ if not (-81<west<east<-79 and 39<south<north<42):
+  raise ValueError("Map extent is outside the supported Allegheny County area.")
+ url="https://gisdata.alleghenycounty.us/arcgis/rest/services/EGIS/Web_Parcels/MapServer/0/query"
+ params={"where":"1=1","geometry":f"{west},{south},{east},{north}","geometryType":"esriGeometryEnvelope","inSR":"4326","spatialRel":"esriSpatialRelIntersects","outFields":"PIN,MAPBLOCKLOT,CALCACREAGE","returnGeometry":"true","outSR":"4326","resultRecordCount":"500","f":"geojson"}
+ async with httpx.AsyncClient(timeout=35) as client:
+  response=await client.get(url,params=params)
+  response.raise_for_status()
+  payload=response.json()
+ if payload.get("type")!="FeatureCollection":
+  raise ValueError("County parcel service returned an unexpected geometry format.")
+ return {"type":"FeatureCollection","features":payload.get("features",[]),"metadata":{"source":"Allegheny County EGIS Web Parcels","provider_url":str(response.url),"returned":len(payload.get("features",[])),"truncated":bool(payload.get("exceededTransferLimit")),"retrieved_at":datetime.now(timezone.utc).isoformat()}}
