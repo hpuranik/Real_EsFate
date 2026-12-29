@@ -105,7 +105,7 @@ async def ingest_acs(geography_id:str,db:Session=Depends(get_db)):
  try:db.commit()
  except Exception:db.rollback();raise HTTPException(500,"ACS observations could not be committed to the database")
  return {"geography_id":geography_id,"name":payload["name"],"source":payload["source"],"source_status":"live","reference_period":payload["reference_period"],"inserted":inserted,"updated":updated,"measures":payload["measures"],"limitations":payload["limitations"]}
-@app.post("/v1/ingestion/acs/block-groups")
+@app.post("/v1/ingestion/acs-batch/block-groups")
 async def ingest_block_groups(db:Session=Depends(get_db)):
  features=geojson("block_group").get("features",[]);geoids=[str(f.get("properties",{}).get("tract_id")) for f in features]
  try:batch=await fetch_acs_block_groups(geoids)
