@@ -12,7 +12,7 @@ v21.2 prioritizes the spatial and data foundation. The map now moves from census
 
 | Level | What it represents | v21.2 behavior |
 |---|---|---|
-| Parcel | Individual tax parcel / land lot | County parcel polygons load by map viewport at zoom 15+; click exposes parcel PIN; property records can be looked up by 16-digit parcel ID |
+| Parcel | Individual tax parcel / land lot | County parcel polygons load by map viewport at zoom 15+; click exposes parcel PIN; property records can be looked up by 16-character alphanumeric parcel ID |
 | Building / address | Structure or address point | Mapbox basemap supplies visual building/street context; separate authoritative building/address datasets are not yet ingested |
 | Street | Street network and names | Mapbox basemap supplies street detail; dedicated county centerline analytics are not yet integrated |
 | Census block | Smallest decennial Census geographic unit | Not yet loaded as an analytical polygon layer |
@@ -31,7 +31,7 @@ The 214 block-group geometries are the currently configured local coverage, not 
 - GET /v1/map/geographies?level=block_group&metric=... joins persisted observations to geometry and returns coverage metadata.
 - The map renders tract context at neighborhood scale, block groups at closer zoom, and county parcel polygons at zoom 15+ from the official Allegheny County EGIS Web Parcels service.
 - GET /v1/parcels/geojson?bbox=west,south,east,north queries only the current viewport, with a 1,000-feature response cap.
-- GET /v1/parcels/{16-digit-id} calls the WPRDC Property API and stores an immutable raw response snapshot; GET /v1/parcels/{16-digit-id}/history lists prior retrievals.
+- GET /v1/parcels/{16-character alphanumeric-id} calls the WPRDC Property API and stores an immutable raw response snapshot; GET /v1/parcels/{16-character alphanumeric-id}/history lists prior retrievals.
 - The investor view includes an explicitly assumption-driven gross-rent / illustrative NOI calculator; it is not a forecast or valuation.
 - Resident, planner, and researcher views explain what the current evidence does and does not support.
 - Forecast endpoint reads only live time-series indicator observations. It deliberately excludes ACS 5-year context estimates because adjacent five-year releases overlap and should not be treated as independent annual observations.
@@ -99,8 +99,8 @@ Useful endpoints:
 - POST /v1/ingestion/acs-batch/block-groups
 - GET /v1/map/geographies?level=block_group&metric=median_gross_rent
 - GET /v1/parcels/geojson?bbox=-80.02,40.42,-79.98,40.46
-- GET /v1/parcels/{16-digit-parcel-id}
-- GET /v1/parcels/{16-digit-parcel-id}/history
+- GET /v1/parcels/{16-character alphanumeric-parcel-id}
+- GET /v1/parcels/{16-character alphanumeric-parcel-id}/history
 - GET /docs
 
 ## Checks
