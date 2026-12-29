@@ -28,6 +28,10 @@ jobs:
           node-version: "20"
       - run: npm install
         working-directory: Real_EsFate-v21.0/frontend
+      - run: npm audit --audit-level=high
+        working-directory: Real_EsFate-v21.0/frontend
+      - run: npm run lint
+        working-directory: Real_EsFate-v21.0/frontend
       - run: npm run build
         working-directory: Real_EsFate-v21.0/frontend
         env:
