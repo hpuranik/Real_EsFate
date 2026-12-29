@@ -1,12 +1,15 @@
-# Changelog — v21.0.0
-- Added a separate v21 implementation; v19.1 files and contracts remain untouched.
-- Added SQLAlchemy persistence for observations, simulation runs, and audit events.
-- Added PostGIS production schema migration; SQLite is local-development only.
-- Added source catalog and on-demand Census ACS adapter with provenance.
-- Added separate provisional transition, appreciation, and displacement constructs, duplicate-measurement prevention, and missing-data disclosure.
-- Added seeded Monte Carlo simulation, illustrative scenario endpoint, and evaluation diagnostics.
-- Added forecast gate that refuses to manufacture forecasts without historical observations.
-- Added restricted CORS, basic per-IP rate limiting, and bearer-protected admin diagnostics.
-- Added Next.js/Mapbox stakeholder interface.
-- Excluded speculative named-person leadership profiling.
-- Not included: verified HMDA/permit integrations, scheduled ingestion, catalysts, parcel intelligence, full authentication, observability/backups, and complete EARS test coverage.
+# Changelog — v21.1.0
+
+## Fixed
+- Persist successful ACS results rather than only returning them from the ingestion endpoint.
+- Added a separate context-observation table so descriptive Census values cannot accidentally enter scored constructs.
+- Added an API endpoint to retrieve persisted context values.
+- Frontend now automatically retrieves ACS values for a selected tract when no context records are stored and displays the returned measures with source and reference period.
+- Repeated ingestion updates existing source-period records instead of duplicating them.
+- Corrected geography validation to require 11-digit Allegheny County tract GEOIDs and require membership in the configured Pittsburgh boundary dataset.
+- Improved boundary-loading errors and Census unavailable-value handling.
+
+## Still not implemented
+- ACS-derived trend features with correct uncertainty and time comparability.
+- HMDA and Pittsburgh permits integrations, scheduled ingestion, catalysts, parcel intelligence, and historical panels.
+- Full authentication, observability, backups, legal/fair-housing review, and validated forecasting.
