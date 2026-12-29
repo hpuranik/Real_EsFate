@@ -12,7 +12,7 @@ from .db import Base,engine,get_db,check_database
 from . import models
 from .schemas import SimulationRequest,ForecastRequest,ScenarioRequest,ValidationRequest
 from .analytics import assess,simulate,stable_seed,forecast,evaluate
-from .sources import SOURCE_CATALOG,fetch_acs_tract,fetch_acs_block_groups,fetch_parcel,fetch_parcel_geometries,ACS_VARIABLES
+from .sources import SOURCE_CATALOG,fetch_acs_tract,fetch_acs_block_groups,fetch_parcel,fetch_parcel_geometries,normalize_parcel_id,ACS_VARIABLES
 Base.metadata.create_all(bind=engine)
 app=FastAPI(title="Urban Intelligence API",version="21.2.0",description="Evidence-first parcel, block, street, and neighborhood intelligence.")
 app.add_middleware(CORSMiddleware,allow_origins=settings.allowed_origins,allow_credentials=False,allow_methods=["GET","POST"],allow_headers=["Authorization","Content-Type"])
@@ -135,7 +135,8 @@ async def parcel_geometries(bbox:str=Query(...,description="west,south,east,nort
  except Exception as e:raise HTTPException(502,{"message":"County parcel geometry request failed","exception_type":type(e).__name__,"detail":str(e)[:300]})
 @app.get("/v1/parcels/{parcel_id}/history")
 def parcel_history(parcel_id:str,db:Session=Depends(get_db)):
- if not parcel_id.isascii() or not parcel_id.isalnum() or len(parcel_id)!=16:raise HTTPException(422,"Parcel identifier must contain exactly 16 alphanumeric characters.")
+ try:parcel_id=normalize_parcel_id(parcel_id)
+ except ValueError as e:raise HTTPException(422,str(e))
  rows=db.query(models.ParcelSnapshot).filter_by(parcel_id=parcel_id).order_by(models.ParcelSnapshot.retrieved_at.desc()).limit(20).all()
  return {"parcel_id":parcel_id,"snapshots":[{"id":x.id,"source":x.source,"source_status":x.source_status,"retrieved_at":x.retrieved_at.isoformat()} for x in rows],"count":len(rows)}
 @app.get("/v1/parcels/{parcel_id}")
