@@ -99,6 +99,23 @@ Useful endpoints:
 - GET /v1/parcels/{16-digit-parcel-id}/history
 - GET /docs
 
+## Checks
+
+Backend unit tests:
+~~~bash
+cd Real_EsFate-v21.0/backend
+pytest -q
+~~~
+
+Frontend production build:
+~~~bash
+cd Real_EsFate-v21.0/frontend
+npm install
+npm run build
+~~~
+
+A GitHub Actions workflow runs both checks on pushes to the v21.2 branch. These checks do not replace live Census, parcel-provider, database migration, or browser acceptance tests.
+
 ## Verification status
 
 This commit is verified as written to the GitHub branch only. It has not been run in the user's Codespaces runtime. In particular, live Census batch retrieval, live parcel queries, map interaction, frontend production build, database persistence across restart, and browser rendering must still be tested in Codespaces. Do not interpret a successful GitHub commit as a successful runtime deployment.
