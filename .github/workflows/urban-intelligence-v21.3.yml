@@ -1,0 +1,39 @@
+name: Urban Intelligence v21.3 checks
+on:
+  push:
+    branches:
+      - urban-intelligence-v21.3
+  pull_request:
+    branches:
+      - urban-intelligence-v21.3
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r Real_EsFate-v21.0/backend/requirements.txt
+      - run: python -m pytest -q
+        env:
+          PYTHONPATH: .
+        working-directory: Real_EsFate-v21.0/backend
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - run: npm install
+        working-directory: Real_EsFate-v21.0/frontend
+      - run: npm audit --audit-level=high
+        working-directory: Real_EsFate-v21.0/frontend
+      - run: npm run lint
+        working-directory: Real_EsFate-v21.0/frontend
+      - run: npm run build
+        working-directory: Real_EsFate-v21.0/frontend
+        env:
+          NEXT_PUBLIC_API_URL: http://localhost:8000
+          NEXT_PUBLIC_MAPBOX_TOKEN: ""
