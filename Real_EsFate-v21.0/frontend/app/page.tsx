@@ -36,14 +36,14 @@ export default function Home(){
     m.addSource("tracts",{type:"geojson",data:td});m.addLayer({id:"tract-fill",type:"fill",source:"tracts",maxzoom:11.2,paint:{"fill-color":"#53657a","fill-opacity":0.18}});m.addLayer({id:"tract-line",type:"line",source:"tracts",maxzoom:11.2,paint:{"line-color":"#a9bacb","line-width":1.1,"line-opacity":0.65}});
     await loadMapData(m);
     const s=await fetch(API+`/v1/map/geographies?level=block_group&metric=${metricRef.current}`);const sd=await s.json();
-    if((sd.summary?.observed||0)===0){setIngestion("Loading official ACS estimates for Pittsburgh block groups…");const ing=await fetch(API+"/v1/ingestion/acs/block-groups",{method:"POST"});const result=await ing.json();if(!ing.ok)throw new Error(result.detail?.detail||result.detail?.message||"Census block-group ingestion failed");setIngestion(`Loaded ${result.returned} of ${result.requested} block groups from ${result.reference_period}.`);await loadMapData(m);}
+    if((sd.summary?.observed||0)===0){setIngestion("Loading official ACS estimates for Pittsburgh block groups…");const ing=await fetch(API+"/v1/ingestion/acs-batch/block-groups",{method:"POST"});const result=await ing.json();if(!ing.ok)throw new Error(result.detail?.detail||result.detail?.message||"Census block-group ingestion failed");setIngestion(`Loaded ${result.returned} of ${result.requested} block groups from ${result.reference_period}.`);await loadMapData(m);}
     else setIngestion(`${sd.summary.observed} block groups have stored observations for this layer.`);
+  const choose=(e:any)=>{const f=e.features?.[0];const id=String(f?.properties?.tract_id||"");if(id)setGeo(id);};
+   m.on("click","tract-fill",choose);m.on("click","blockgroup-fill",choose);
+   m.on("mouseenter","tract-fill",()=>m.getCanvas().style.cursor="pointer");m.on("mouseleave","tract-fill",()=>m.getCanvas().style.cursor="");
+   m.on("mouseenter","blockgroup-fill",()=>m.getCanvas().style.cursor="pointer");m.on("mouseleave","blockgroup-fill",()=>m.getCanvas().style.cursor="");
    }catch(e:any){setIngestion("Map data is incomplete; geography boundaries remain available.");setError(e.message);}
   });
-  const choose=(e:any)=>{const f=e.features?.[0];const id=String(f?.properties?.tract_id||"");if(id)setGeo(id);};
-  m.on("click","tract-fill",choose);m.on("click","blockgroup-fill",choose);
-  m.on("mouseenter","tract-fill",()=>m.getCanvas().style.cursor="pointer");m.on("mouseleave","tract-fill",()=>m.getCanvas().style.cursor="");
-  m.on("mouseenter","blockgroup-fill",()=>m.getCanvas().style.cursor="pointer");m.on("mouseleave","blockgroup-fill",()=>m.getCanvas().style.cursor="");
   return()=>{m.remove();mapRef.current=null;};
  },[loadMapData]);
  useEffect(()=>{const m=mapRef.current;if(m?.isStyleLoaded())loadMapData(m).catch(e=>setError(e.message));},[metric,loadMapData]);
