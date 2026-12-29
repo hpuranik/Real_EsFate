@@ -14,7 +14,7 @@ from .schemas import SimulationRequest,ForecastRequest,ScenarioRequest,Validatio
 from .analytics import assess,simulate,stable_seed,forecast,evaluate
 from .sources import SOURCE_CATALOG,fetch_acs_tract,fetch_acs_block_groups,fetch_parcel,fetch_parcel_geometries,normalize_parcel_id,fetch_street_geometries,ACS_VARIABLES
 Base.metadata.create_all(bind=engine)
-app=FastAPI(title="Urban Intelligence API",version="21.2.0",description="Evidence-first parcel-level property exploration with block-group and tract statistical context.")
+app=FastAPI(title="Urban Intelligence API",version="21.3.0",description="Evidence-first parcel-level property exploration with block-group and tract statistical context.")
 app.add_middleware(CORSMiddleware,allow_origins=settings.allowed_origins,allow_credentials=False,allow_methods=["GET","POST"],allow_headers=["Authorization","Content-Type"])
 _requests=defaultdict(deque)
 @app.middleware("http")
@@ -60,9 +60,9 @@ def upsert_context(db,geoid,payload):
    row.value=value;row.unit=measure["unit"];row.source_status="live";row.retrieved_at=datetime.fromisoformat(payload["retrieved_at"]);row.metadata_json=metadata;updated+=1
  return inserted,updated
 @app.get("/")
-def root():return {"service":"Urban Intelligence API","version":"21.2.0","docs":"/docs"}
+def root():return {"service":"Urban Intelligence API","version":"21.3.0","docs":"/docs"}
 @app.get("/health")
-def health():return {"status":"healthy","version":"21.2.0","data_mode":settings.data_mode,"database_connected":check_database()}
+def health():return {"status":"healthy","version":"21.3.0","data_mode":settings.data_mode,"database_connected":check_database()}
 @app.get("/v1/geographies")
 def geographies(level:str=Query(default="tract",pattern="^(tract|block_group)$")):return geojson(level)
 @app.get("/v1/geographies/{geography_id}")
