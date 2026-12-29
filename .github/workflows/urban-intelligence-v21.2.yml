@@ -15,7 +15,9 @@ jobs:
         with:
           python-version: "3.11"
       - run: pip install -r Real_EsFate-v21.0/backend/requirements.txt
-      - run: pytest -q
+      - run: python -m pytest -q
+        env:
+          PYTHONPATH: .
         working-directory: Real_EsFate-v21.0/backend
   frontend:
     runs-on: ubuntu-latest
