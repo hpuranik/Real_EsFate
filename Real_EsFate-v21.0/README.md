@@ -1,78 +1,92 @@
-# Urban Intelligence — Real_EsFate v21.1
+# Urban Intelligence — Real_EsFate v21.2
 
-Additive implementation on the `urban-intelligence-v21` branch. The existing `Real_EsFate-v19.1` directory remains unchanged.
+## Purpose of this release
 
-## What changed in v21.1
-- Census ACS 5-year tract estimates are retrieved on demand when a user selects a Pittsburgh tract.
-- Successful ACS responses are persisted in a dedicated `context_observations` table and exposed by `GET /v1/context/{geography_id}`.
-- Six descriptive measures are shown: population, median household income, median gross rent, median home value, owner-occupied units, and renter-occupied units.
-- Repeated ingestion upserts the same source-period-indicator rows rather than duplicating them.
-- ACS context is intentionally separate from scored indicators. It does not create artificial growth rates or opportunity scores.
-- Census unavailable-value sentinels are treated as missing.
-- API requires a known 11-digit Allegheny County tract present in the configured boundary GeoJSON.
+v21.2 prioritizes the spatial and data foundation. The map now moves from census-tract context to census block groups as the user zooms in, and to individual parcel boundaries at street-level zoom. It preserves the distinction between parcel geometry, parcel records, block-group estimates, and tract-level context.
 
-## Important analytical limitation
-ACS 5-year tract estimates are pooled multi-year estimates. A single current estimate is a descriptive level, not an annual trend. It cannot by itself establish rent growth, income momentum, appreciation, displacement, or a forecast. The score card may therefore continue to say that scored indicators are insufficient even after the Census context panel displays live values. This is intentional.
+## Spatial hierarchy
 
-## Engineering truth
-- Backend provides versioned APIs, source status, separate provisional assessments, deterministic Monte Carlo simulation, naive-drift forecast gating, evaluation diagnostics, and protected admin diagnostics.
-- Census adapter is implemented and performs an on-demand provider request; actual connectivity depends on the runtime network and Census API availability.
-- HMDA and Pittsburgh permits are not integrated.
-- Forecast requests currently return insufficient data because no historical panel is loaded.
-- Monte Carlo is a conditional assumption simulator, not a probability-of-profit model.
-- Catalysts and parcel-level land scoring are not implemented.
+| Level | What it represents | v21.2 behavior |
+|---|---|---|
+| Parcel | Individual tax parcel / land lot | County parcel polygons load by map viewport at zoom 15+; click exposes parcel PIN; property records can be looked up by 16-digit parcel ID |
+| Building / address | Structure or address point | Mapbox basemap supplies visual building/street context; separate authoritative building/address datasets are not yet ingested |
+| Street | Street network and names | Mapbox basemap supplies street detail; dedicated county centerline analytics are not yet integrated |
+| Census block | Smallest decennial Census geographic unit | Not yet loaded as an analytical polygon layer |
+| Census block group | Aggregation of Census blocks | 214 configured Pittsburgh block-group geometries; selected metric choropleth uses actual stored ACS estimates |
+| Census tract | Larger demographic context | Existing configured tract geometry and context |
+| Neighborhood / city | Planning and reporting context | Future roll-up layer |
 
-## Requirements
-Python 3.11+, Node.js 18+, PostgreSQL 15+ with PostGIS for production. SQLite is supported for local development. Mapbox public token is required for the interactive map.
+The 214 block-group geometries are the currently configured local coverage, not a claim of complete parcel/block coverage across the whole city. Missing geography remains visibly missing.
 
-## Backend
-```bash
+## Implemented in code
+
+- GET /v1/geographies?level=tract|block_group serves the configured spatial layers.
+- POST /v1/ingestion/acs-batch/block-groups retrieves county-wide ACS block-group rows in one Census request, then persists only the configured Pittsburgh block groups.
+- POST /v1/ingestion/acs/{geography_id} retrieves one tract or block group on demand.
+- ACS estimates retain their published margins of error in context metadata.
+- GET /v1/map/geographies?level=block_group&metric=... joins persisted observations to geometry and returns coverage metadata.
+- The map renders tract context at neighborhood scale, block groups at closer zoom, and county parcel polygons at zoom 15+ from the official Allegheny County EGIS Web Parcels service.
+- GET /v1/parcels/geojson?bbox=west,south,east,north queries only the current viewport, with a 500-feature response cap.
+- GET /v1/parcels/{16-digit-id} calls the WPRDC Property API for parcel-linked records.
+- The investor view includes an explicitly assumption-driven gross-rent / illustrative NOI calculator; it is not a forecast or valuation.
+- Resident, planner, and researcher views explain what the current evidence does and does not support.
+- Forecast endpoint reads only live time-series indicator observations. It deliberately excludes ACS 5-year context estimates because adjacent five-year releases overlap and should not be treated as independent annual observations.
+
+## Data sources and limitations
+
+### ACS
+
+Current configured release: 2024 ACS 5-Year Estimates. As of December 29, 2026, the Census Bureau has scheduled the 2021–2025 ACS 5-year release for January 21, 2027. The 2024 release is therefore the latest available 5-year product at this point in time.
+
+- https://www.census.gov/data/developers/data-sets/acs-5year.html
+- https://www.census.gov/newsroom/press-releases/2026/acs-5-year-release-date.html
+
+ACS is pooled over five years. It is useful for small-area context, but not a parcel measurement, a current-month reading, or an independent annual observation. Margins of error are retained and should be surfaced when comparing small geographies.
+
+### Parcel geometry and property records
+
+- https://gisdata.alleghenycounty.us/arcgis/rest/services/EGIS/Web_Parcels/MapServer/0
+- https://github.com/WPRDC/property-api
+- https://www.pittsburghpa.gov/News-articles/Homepage/MEDIA-ADVISORY-MAYOR-ED-GAINEY-AND-WESTERN-PA-REGIONAL-DATA-CENTER-HOST-LAUNCH-OF-%E2%80%9CPARCELS-N%E2%80%99AT%E2%80%9D-%E2%80%93-A-NEW-TOOL-FOR-PROPERTY-DATA-IN-ALLEGHENY-COUNTY
+
+Parcel boundaries are spatial geometry, not property valuations. The county parcel layer exposes PIN, map-block-lot, and calculated acreage. Property API records may include assessments, sales, liens, appeals, foreclosure-related records, and other datasets depending on parcel availability. No automated appraisal or investment return is inferred.
+
+## Forecasting integrity
+
+- Forecast requests require at least five distinct annual live indicator observations in the indicator-observation table.
+- ACS pooled context estimates are excluded from forecast training.
+- The existing model is a naive-drift experimental baseline, not a validated predictive model.
+- No neighborhood or parcel is labeled as appreciating, transitioning, or at displacement risk solely from one cross-sectional estimate.
+- Monte Carlo remains a user-assumption scenario simulator, not a probability-of-profit model.
+- Historical backtesting, geographic holdouts, temporal leakage controls, calibration, and model approval remain required before predictive claims.
+
+## Run locally
+
+Backend:
+~~~bash
 cd Real_EsFate-v21.0/backend
-python -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt
-cp .env.example .env
 uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
-```
-API docs: http://localhost:8000/docs
+~~~
 
-## Frontend
-```bash
+Frontend:
+~~~bash
 cd Real_EsFate-v21.0/frontend
-cp .env.example .env.local
-# Set NEXT_PUBLIC_MAPBOX_TOKEN and NEXT_PUBLIC_API_URL
-npm install
 npm run dev
-```
-Open http://localhost:3000. Select a tract; ACS context ingestion runs automatically if no stored ACS observations exist.
+~~~
 
-## Database
-For local SQLite, SQLAlchemy creates the tables on backend startup. For PostgreSQL, configure `DATABASE_URL` and apply the SQL migrations in order:
-1. `backend/db/migrations/001_initial.sql`
-2. `backend/db/migrations/002_context_observations.sql`
+Set NEXT_PUBLIC_API_URL and NEXT_PUBLIC_MAPBOX_TOKEN in frontend/.env.local. Keep your existing local Mapbox token; do not commit it.
 
-Example:
-```
-DATABASE_URL=postgresql+psycopg://USER:PASSWORD@HOST:5432/DBNAME
-```
-Set exact production origins in `CORS_ORIGINS`; keep `ADMIN_API_TOKEN` secret.
+Useful endpoints:
+- GET /health
+- GET /v1/geographies?level=tract
+- GET /v1/geographies?level=block_group
+- POST /v1/ingestion/acs-batch/block-groups
+- GET /v1/map/geographies?level=block_group&metric=median_gross_rent
+- GET /v1/parcels/geojson?bbox=-80.02,40.42,-79.98,40.46
+- GET /v1/parcels/{16-digit-parcel-id}
+- GET /docs
 
-## Useful endpoints
-- `GET /health`
-- `GET /v1/geographies`
-- `GET /v1/data-sources`
-- `GET /v1/context/{11-digit-tract-geoid}`
-- `POST /v1/ingestion/acs/{11-digit-tract-geoid}`
-- `GET /v1/assessments/{11-digit-tract-geoid}`
-- `GET /v1/admin/data-status` (Bearer token required)
+## Verification status
 
-## Tests
-```bash
-cd backend
-pip install -r requirements.txt
-pytest -q
-```
-Unit tests are not a live provider contract test. No live Census response, browser test, production database migration, security certification, or predictive model validation is claimed by this delivery.
-
-## Known limitations
-No verified HMDA/permit integrations, scheduled ingestion, catalyst feeds, parcel intelligence, historical panel ingestion, fully implemented identity provider, production monitoring/backups, or legal/fair-housing review. ACS margin-of-error fields are not yet displayed. See `TRACEABILITY.md`.
+This commit is verified as written to the GitHub branch only. It has not been run in the user's Codespaces runtime. In particular, live Census batch retrieval, live parcel queries, map interaction, frontend production build, database persistence across restart, and browser rendering must still be tested in Codespaces. Do not interpret a successful GitHub commit as a successful runtime deployment.
