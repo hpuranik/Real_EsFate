@@ -133,11 +133,25 @@ async def parcel_geometries(bbox:str=Query(...,description="west,south,east,nort
   return result
  except ValueError as e:raise HTTPException(422,str(e))
  except Exception as e:raise HTTPException(502,{"message":"County parcel geometry request failed","exception_type":type(e).__name__,"detail":str(e)[:300]})
+@app.get("/v1/parcels/{parcel_id}/history")
+def parcel_history(parcel_id:str,db:Session=Depends(get_db)):
+ if not parcel_id.isdigit() or len(parcel_id)!=16:raise HTTPException(422,"Parcel identifier must contain exactly 16 digits.")
+ rows=db.query(models.ParcelSnapshot).filter_by(parcel_id=parcel_id).order_by(models.ParcelSnapshot.retrieved_at.desc()).limit(20).all()
+ return {"parcel_id":parcel_id,"snapshots":[{"id":x.id,"source":x.source,"source_status":x.source_status,"retrieved_at":x.retrieved_at.isoformat()} for x in rows],"count":len(rows)}
 @app.get("/v1/parcels/{parcel_id}")
-async def parcel(parcel_id:str):
- try:return await fetch_parcel(parcel_id)
+async def parcel(parcel_id:str,db:Session=Depends(get_db)):
+ try:
+  result=await fetch_parcel(parcel_id)
+  snapshot_id=uuid.uuid4().hex
+  db.add(models.ParcelSnapshot(id=snapshot_id,parcel_id=parcel_id,source=result["source"],source_status=result["source_status"],retrieved_at=datetime.fromisoformat(result["retrieved_at"]),payload_json=result["provider_response"]))
+  db.commit()
+  result["snapshot_id"]=snapshot_id
+  result["persistence"]="stored"
+  return result
  except ValueError as e:raise HTTPException(422,str(e))
- except Exception as e:raise HTTPException(502,{"message":"WPRDC parcel lookup failed","exception_type":type(e).__name__,"detail":str(e)[:300]})
+ except Exception as e:
+  db.rollback()
+  raise HTTPException(502,{"message":"WPRDC parcel lookup or persistence failed","exception_type":type(e).__name__,"detail":str(e)[:300]})
 @app.post("/v1/forecasts")
 def create_forecast(r:ForecastRequest,db:Session=Depends(get_db)):
  require_known_geo(r.geography_id)
