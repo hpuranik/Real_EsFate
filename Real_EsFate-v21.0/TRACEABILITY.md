@@ -33,10 +33,11 @@
 
 - Verify GET /health reports the expected API version and database connection.
 - Verify the configured block-group GeoJSON returns 214 features and all GEOIDs are unique 12-digit IDs.
+- Run backend unit tests, including ACS estimate/MOE parsing.
 - Run ACS batch ingestion and inspect provider response, returned count, missing GEOIDs, and MOEs.
 - Confirm context rows persist after backend restart.
 - Confirm map coverage counts match the persisted metric observations.
 - Zoom to 15+ and verify county parcel polygons load only in the viewport.
-- Click a parcel, confirm PIN handling, and test WPRDC property lookup.
+- Click a parcel, confirm PIN handling, test WPRDC property lookup, and verify a parcel snapshot persists and appears in retrieval history.
 - Verify forecast returns insufficient history until five distinct annual live indicator observations exist.
 - Run frontend production build and test all four views at desktop and mobile sizes.
