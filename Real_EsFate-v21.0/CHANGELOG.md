@@ -1,5 +1,16 @@
 # Changelog
 
+## v21.3 — Parcel-first multiscale geography
+
+- Formalized the analytical geography decision: individual tax parcels are the finest property-level objects; Census block groups are the primary small-area statistical context; tracts provide broader and longitudinal context.
+- Clarified that Census blocks are not the universal unit for urban analysis and are intentionally not required for the current MVP.
+- Documented the research tradeoff between local detail, data availability, MAUP, ecological fallacy, and boundary sensitivity.
+- Updated map and product language to distinguish parcel-specific evidence from surrounding block-group statistics.
+- Corrected the parcel source catalog name to the official Allegheny County Open Data Parcel Polygons layer.
+- Preserved existing parcel geometry, street centerline, ACS ingestion, forecast safeguards, and data provenance behavior.
+- No parcel-level opportunity score or new live data integration is claimed by this release.
+- Runtime integrations and browser behavior still require Codespaces verification.
+
 ## v21.2 — Spatial foundation and data integrity
 
 - Added explicit tract and block-group geography levels.
