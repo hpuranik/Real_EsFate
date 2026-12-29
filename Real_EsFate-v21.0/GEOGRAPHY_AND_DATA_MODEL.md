@@ -15,7 +15,8 @@ The platform should preserve the native geography and only aggregate or spatiall
 - Parcel polygons: Allegheny County EGIS Web Parcels Feature Layer. Load by viewport, not as a citywide GeoJSON dump.
 - Parcel attributes: WPRDC Property API, queried by the county parcel identifier.
 - Tract and block-group polygons: configured GeoJSON in the legacy v19.1 data directory, retained for compatibility in this additive branch.
-- Streets and building visual context: Mapbox basemap at close zoom. Dedicated analytical centerlines, address points, and building footprints should be ingested as separate source layers before calculating street/building metrics.
+- Street centerlines: Allegheny County Addressing Street Centerlines service, loaded by viewport at close zoom; Mapbox basemap supplies additional street/building visual context. Centerline geometry is not a traffic or pedestrian-safety metric.
+- Building visual context: Mapbox basemap. Dedicated authoritative building footprints and address points remain future integrations.
 - Census blocks: not yet configured as a geometry layer.
 
 ## Observation contract
