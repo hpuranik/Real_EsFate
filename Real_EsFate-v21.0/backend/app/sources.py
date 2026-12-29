@@ -13,7 +13,7 @@ ACS_VARIABLES={
 }
 SOURCE_CATALOG=[
  {"id":"census_acs5","name":"U.S. Census ACS 5-Year","status":"live_adapter_not_runtime_verified","coverage":"U.S.; tract and block-group estimates where published","reference_period":f"ACS {settings.census_acs_year} 5-year","retrieval":"On-demand block-group batch or selected tract","variables":[v[0] for v in ACS_VARIABLES.values()],"limitations":["Five-year pooled estimates, not annual point observations","Margins of error retained with each observation"]},
- {"id":"allegheny_parcel_boundaries","name":"Allegheny County EGIS Web Parcels","status":"viewport_adapter_not_runtime_verified","coverage":"Allegheny County parcel polygons","retrieval":"Viewport bounding-box query at close map zoom","attributes":["PIN","MAPBLOCKLOT","CALCACREAGE"],"limitations":["Map viewport query is capped at 1,000 features","Parcel geometry is not a valuation or parcel score"]},
+ {"id":"allegheny_parcel_boundaries","name":"Allegheny County Open Data Parcels","status":"viewport_adapter_not_runtime_verified","coverage":"Allegheny County parcel polygons","retrieval":"Viewport bounding-box query at close map zoom","attributes":["PIN","MAPBLOCKLOT","CALCACREAGE"],"limitations":["Map viewport query is capped at 1,000 features","Parcel geometry is not a valuation or parcel score"]},
  {"id":"allegheny_street_centerlines","name":"Allegheny County Addressing Street Centerlines","status":"viewport_adapter_not_runtime_verified","coverage":"Allegheny County street centerlines and names","retrieval":"Viewport bounding-box query at zoom 13+","attributes":["FULL_NAME","ST_NAME","ST_TYPE","SPEED","ONEWAY"],"limitations":["Street centerlines are infrastructure geometry, not traffic or pedestrian safety measurements"]},
  {"id":"wprdc_property_api","name":"WPRDC / Allegheny County parcel property API","status":"adapter_documented_not_runtime_verified","coverage":"Allegheny County parcel records","retrieval":"On-demand by 16-digit parcel identifier; raw responses are snapshotted","limitations":["Provider datasets vary by parcel","No parcel-level forecast is inferred from tract-level data"]},
  {"id":"hmda","name":"CFPB HMDA","status":"not_implemented","coverage":"U.S. mortgage disclosures"},
@@ -98,7 +98,7 @@ async def fetch_parcel_geometries(bbox):
  west,south,east,north=[float(x) for x in bbox]
  if not (-81<west<east<-79 and 39<south<north<42):
   raise ValueError("Map extent is outside the supported Allegheny County area.")
- url="https://gisdata.alleghenycounty.us/arcgis/rest/services/EGIS/Web_Parcels/MapServer/0/query"
+ url="https://gisdata.alleghenycounty.us/arcgis/rest/services/OPENDATA/Parcels/MapServer/0/query"
  params={"where":"1=1","geometry":f"{west},{south},{east},{north}","geometryType":"esriGeometryEnvelope","inSR":"4326","spatialRel":"esriSpatialRelIntersects","outFields":"PIN,MAPBLOCKLOT,CALCACREAGE","returnGeometry":"true","outSR":"4326","resultRecordCount":"1000","f":"geojson"}
  async with httpx.AsyncClient(timeout=35) as client:
   response=await client.get(url,params=params)
