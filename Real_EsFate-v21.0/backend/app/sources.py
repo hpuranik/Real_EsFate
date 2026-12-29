@@ -14,6 +14,7 @@ ACS_VARIABLES={
 SOURCE_CATALOG=[
  {"id":"census_acs5","name":"U.S. Census ACS 5-Year","status":"live_adapter_not_runtime_verified","coverage":"U.S.; tract and block-group estimates where published","reference_period":f"ACS {settings.census_acs_year} 5-year","retrieval":"On-demand block-group batch or selected tract","variables":[v[0] for v in ACS_VARIABLES.values()],"limitations":["Five-year pooled estimates, not annual point observations","Margins of error retained with each observation"]},
  {"id":"allegheny_parcel_boundaries","name":"Allegheny County EGIS Web Parcels","status":"viewport_adapter_not_runtime_verified","coverage":"Allegheny County parcel polygons","retrieval":"Viewport bounding-box query at close map zoom","attributes":["PIN","MAPBLOCKLOT","CALCACREAGE"],"limitations":["Map viewport query is capped at 1,000 features","Parcel geometry is not a valuation or parcel score"]},
+ {"id":"allegheny_street_centerlines","name":"Allegheny County Addressing Street Centerlines","status":"viewport_adapter_not_runtime_verified","coverage":"Allegheny County street centerlines and names","retrieval":"Viewport bounding-box query at zoom 13+","attributes":["FULL_NAME","ST_NAME","ST_TYPE","SPEED","ONEWAY"],"limitations":["Street centerlines are infrastructure geometry, not traffic or pedestrian safety measurements"]},
  {"id":"wprdc_property_api","name":"WPRDC / Allegheny County parcel property API","status":"adapter_documented_not_runtime_verified","coverage":"Allegheny County parcel records","retrieval":"On-demand by 16-digit parcel identifier; raw responses are snapshotted","limitations":["Provider datasets vary by parcel","No parcel-level forecast is inferred from tract-level data"]},
  {"id":"hmda","name":"CFPB HMDA","status":"not_implemented","coverage":"U.S. mortgage disclosures"},
  {"id":"pittsburgh_permits","name":"Pittsburgh/WPRDC permits","status":"not_implemented","coverage":"Provider dataset dependent"}
@@ -106,3 +107,19 @@ async def fetch_parcel_geometries(bbox):
  if payload.get("type")!="FeatureCollection":
   raise ValueError("County parcel service returned an unexpected geometry format.")
  return {"type":"FeatureCollection","features":payload.get("features",[]),"metadata":{"source":"Allegheny County EGIS Web Parcels","provider_url":str(response.url),"returned":len(payload.get("features",[])),"truncated":bool(payload.get("exceededTransferLimit")),"retrieved_at":datetime.now(timezone.utc).isoformat()}}
+
+async def fetch_street_geometries(bbox):
+ """Query official Allegheny County addressing street centerlines for the visible map extent."""
+ if len(bbox)!=4: raise ValueError("bbox must contain west,south,east,north.")
+ west,south,east,north=[float(x) for x in bbox]
+ if not (-81<west<east<-79 and 39<south<north<42):
+  raise ValueError("Map extent is outside the supported Allegheny County area.")
+ url="https://gisdata.alleghenycounty.us/arcgis/rest/services/Addressing/Addressing_Centerlines/MapServer/0/query"
+ params={"where":"1=1","geometry":f"{west},{south},{east},{north}","geometryType":"esriGeometryEnvelope","inSR":"4326","spatialRel":"esriSpatialRelIntersects","outFields":"OBJECTID,FULL_NAME,ST_NAME,ST_TYPE,ST_PREFIX,ST_SUFFIX,SPEED,ONEWAY","returnGeometry":"true","outSR":"4326","resultRecordCount":"1000","f":"geojson"}
+ async with httpx.AsyncClient(timeout=35) as client:
+  response=await client.get(url,params=params)
+  response.raise_for_status()
+  payload=response.json()
+ if payload.get("type")!="FeatureCollection":
+  raise ValueError("County street-centerline service returned an unexpected geometry format.")
+ return {"type":"FeatureCollection","features":payload.get("features",[]),"metadata":{"source":"Allegheny County Addressing Street Centerlines","provider_url":str(response.url),"returned":len(payload.get("features",[])),"truncated":bool(payload.get("exceededTransferLimit")),"retrieved_at":datetime.now(timezone.utc).isoformat()}}
