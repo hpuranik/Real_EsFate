@@ -1,3 +1,4 @@
+from __future__ import annotations
 from datetime import datetime, timezone
 from sqlalchemy import String, Integer, Float, DateTime, JSON, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
