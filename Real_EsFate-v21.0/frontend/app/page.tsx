@@ -28,16 +28,17 @@ export default function Home(){
  useEffect(()=>{fetch(API+"/v1/data-sources").then(r=>r.json()).then(x=>setSources(x.sources||[])).catch(()=>setError("The API is unavailable. Check that the backend is running."));},[]);
  useEffect(()=>{
   const token=process.env.NEXT_PUBLIC_MAPBOX_TOKEN;if(!mapNode.current||!token||mapRef.current)return;
-  mapboxgl.accessToken=token;const m=new mapboxgl.Map({container:mapNode.current,style:"mapbox://styles/mapbox/dark-v11",center:[-80.0,40.445],zoom:10.7, minZoom:9,maxZoom:19,attributionControl:true});mapRef.current=m;
+  mapboxgl.accessToken=token;let parcelRequestId=0;const m=new mapboxgl.Map({container:mapNode.current,style:"mapbox://styles/mapbox/dark-v11",center:[-80.0,40.445],zoom:10.7, minZoom:9,maxZoom:19,attributionControl:true});mapRef.current=m;
   m.addControl(new mapboxgl.NavigationControl({visualizePitch:true}),"top-right");m.addControl(new mapboxgl.ScaleControl({unit:"imperial"}),"bottom-left");
   m.on("load",async()=>{
    try{
     const tr=await fetch(API+"/v1/geographies?level=tract");if(!tr.ok)throw new Error("Pittsburgh tract boundaries unavailable");const td=await tr.json();
     m.addSource("tracts",{type:"geojson",data:td});m.addLayer({id:"tract-fill",type:"fill",source:"tracts",maxzoom:11.2,paint:{"fill-color":"#53657a","fill-opacity":0.18}});m.addLayer({id:"tract-line",type:"line",source:"tracts",maxzoom:11.2,paint:{"line-color":"#a9bacb","line-width":1.1,"line-opacity":0.65}});
     const refreshParcels=async()=>{
-    if(m.getZoom()<15){if(m.getLayer("parcel-fill"))m.setLayoutProperty("parcel-fill","visibility","none");if(m.getLayer("parcel-line"))m.setLayoutProperty("parcel-line","visibility","none");return;}
+    const requestId=++parcelRequestId;
+    if(m.getZoom()<15){parcelRequestId++;if(m.getLayer("parcel-fill"))m.setLayoutProperty("parcel-fill","visibility","none");if(m.getLayer("parcel-line"))m.setLayoutProperty("parcel-line","visibility","none");return;}
     const b=m.getBounds(),bbox=[b.getWest(),b.getSouth(),b.getEast(),b.getNorth()].map(v=>v.toFixed(6)).join(",");
-    const pr=await fetch(API+"/v1/parcels/geojson?bbox="+encodeURIComponent(bbox));const pd=await pr.json();if(!pr.ok)throw new Error(pd.detail?.detail||pd.detail?.message||"Parcel boundary request failed");
+    const pr=await fetch(API+"/v1/parcels/geojson?bbox="+encodeURIComponent(bbox));const pd=await pr.json();if(requestId!==parcelRequestId)return;if(!pr.ok)throw new Error(pd.detail?.detail||pd.detail?.message||"Parcel boundary request failed");
     setParcelCoverage(pd.metadata);
     const ps=m.getSource("parcels") as mapboxgl.GeoJSONSource|undefined;if(ps)ps.setData(pd);else{m.addSource("parcels",{type:"geojson",data:pd});m.addLayer({id:"parcel-fill",type:"fill",source:"parcels",minzoom:15,paint:{"fill-color":"#93bdb0","fill-opacity":0.035}});m.addLayer({id:"parcel-line",type:"line",source:"parcels",minzoom:15,paint:{"line-color":"#a9c6bd","line-width":0.65,"line-opacity":0.72}});}
     if(m.getLayer("parcel-fill"))m.setLayoutProperty("parcel-fill","visibility","visible");if(m.getLayer("parcel-line"))m.setLayoutProperty("parcel-line","visibility","visible");
@@ -59,7 +60,7 @@ export default function Home(){
    else setIngestion(`${sd.summary.observed} block groups have stored observations for this layer.`);
    }catch(e:any){setIngestion("Map data is incomplete; geography boundaries remain available.");setError(e.message);}
   });
-  return()=>{m.remove();mapRef.current=null;};
+  return()=>{parcelRequestId++;m.remove();mapRef.current=null;};
  },[loadMapData]);
  useEffect(()=>{const m=mapRef.current;if(m?.isStyleLoaded())loadMapData(m).catch(e=>setError(e.message));},[metric,loadMapData]);
  useEffect(()=>{if(!geo)return;let cancelled=false;setLoading(true);setError("");setContext([]);setAssessment(null);setForecast(null);(async()=>{
