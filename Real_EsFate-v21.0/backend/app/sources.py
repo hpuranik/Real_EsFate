@@ -74,8 +74,8 @@ async def fetch_acs_block_groups(geoids):
  return {"records":found,"requested":len(wanted),"returned":len(found),"provider_url":str(response.url)}
 
 async def fetch_parcel(parcel_id):
- if not parcel_id.isdigit() or len(parcel_id)!=16:
-  raise ValueError("Parcel identifier must contain exactly 16 digits.")
+ if not parcel_id.isascii() or not parcel_id.isalnum() or len(parcel_id)!=16:
+  raise ValueError("Parcel identifier must contain exactly 16 alphanumeric characters.")
  url=f"https://tools.wprdc.org/property-api/v0/parcels/{parcel_id}"
  async with httpx.AsyncClient(timeout=25) as client:
   response=await client.get(url)
