@@ -6,7 +6,7 @@
 | ACS uncertainty | Published margins of error retained in context metadata and returned by API | Implemented in code |
 | Block-group geography | Configured 12-digit block-group GeoJSON; API supports tract and block group | Implemented in code; geographic completeness limited to configured 214 features |
 | Dynamic choropleth | Map endpoint joins observed metric values to block-group geometries; missing values remain neutral | Implemented in code; browser test pending |
-| Parcel geometry | County EGIS viewport query, 500-feature cap, visible at zoom 15+ | Implemented in code; live provider test pending |
+| Parcel geometry | County EGIS viewport query, 1,000-feature cap, visible at zoom 15+ | Implemented in code; live provider test pending |
 | Parcel property records | WPRDC Property API lookup by 16-digit parcel identifier | Adapter implemented; live response pending |
 | Street/building context | Mapbox basemap at close zoom | Basemap context only; dedicated street/building analytical layers pending |
 | Block-level polygons | No block polygon layer yet | Not implemented |
