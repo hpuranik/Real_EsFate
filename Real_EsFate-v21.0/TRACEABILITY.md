@@ -8,7 +8,8 @@
 | Dynamic choropleth | Map endpoint joins observed metric values to block-group geometries; missing values remain neutral | Implemented in code; browser test pending |
 | Parcel geometry | County EGIS viewport query, 1,000-feature cap, visible at zoom 15+ | Implemented in code; live provider test pending |
 | Parcel property records | WPRDC Property API lookup by 16-character alphanumeric parcel identifier with immutable raw response snapshots and history endpoint | Implemented in code; live response and DB persistence test pending |
-| Street/building context | Mapbox basemap at close zoom | Basemap context only; dedicated street/building analytical layers pending |
+| Street centerlines | Official Allegheny County addressing centerlines queried by viewport and displayed with labels at zoom 13+ | Implemented in code; live provider and browser tests pending |
+| Building context | Mapbox basemap at close zoom | Visual context only; authoritative building footprints/attributes pending |
 | Block-level polygons | No block polygon layer yet | Not implemented |
 | Parcel-level analytics | Parcel boundaries and source lookup exist; no validated parcel-level opportunity or risk score | Not implemented |
 | ACS batch ingestion | Single county-wide block-group request filtered to configured Pittsburgh block groups | Implemented in code; live Census contract test pending |
