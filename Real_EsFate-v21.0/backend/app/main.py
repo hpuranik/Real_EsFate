@@ -75,14 +75,19 @@ def geography(geography_id:str):
 def sources():return {"sources":SOURCE_CATALOG,"note":"A source is marked live for an observation only after a successful provider response."}
 @app.get("/v1/context/{geography_id}")
 def context(geography_id:str,db:Session=Depends(get_db)):
- require_known_geo(geography_id);rows=db.query(models.ContextObservation).filter_by(geography_id=geography_id).order_by(models.ContextObservation.indicator).all()
- return {"geography_id":geography_id,"observations":[serialize_context(x) for x in rows],"count":len(rows),"status":"loaded" if rows else "not_ingested"}
+ require_known_geo(geography_id);rows=db.query(models.ContextObservation).filter_by(geography_id=geography_id).order_by(models.ContextObservation.indicator,models.ContextObservation.reference_period.desc(),models.ContextObservation.retrieved_at.desc()).all()
+ latest={}
+ for row in rows:latest.setdefault(row.indicator,row)
+ observations=[serialize_context(row) for row in latest.values()]
+ return {"geography_id":geography_id,"observations":observations,"count":len(observations),"history_count":len(rows),"status":"loaded" if observations else "not_ingested"}
 @app.get("/v1/map/geographies")
 def map_geographies(level:str=Query(default="block_group",pattern="^(tract|block_group)$"),metric:str=Query(default="median_gross_rent"),db:Session=Depends(get_db)):
  if metric not in ACS_VARIABLES:raise HTTPException(422,f"Unsupported map metric. Choose one of: {', '.join(ACS_VARIABLES)}")
  features=geojson(level);ids={str(f.get("properties",{}).get("tract_id")) for f in features.get("features",[])}
- rows=db.query(models.ContextObservation).filter(models.ContextObservation.geography_id.in_(ids),models.ContextObservation.indicator==metric).all()
- by_id={r.geography_id:r for r in rows};observed=0
+ rows=db.query(models.ContextObservation).filter(models.ContextObservation.geography_id.in_(ids),models.ContextObservation.indicator==metric).order_by(models.ContextObservation.reference_period.desc(),models.ContextObservation.retrieved_at.desc()).all()
+ by_id={}
+ for row in rows:by_id.setdefault(row.geography_id,row)
+ observed=0
  for feature in features.get("features",[]):
   gid=str(feature.get("properties",{}).get("tract_id"));row=by_id.get(gid);props=feature.setdefault("properties",{})
   props["metric_value"]=row.value if row else None;props["data_status"]="observed" if row else "no_data";props["reference_period"]=row.reference_period if row else None
