@@ -1,31 +1,42 @@
-# Requirements traceability — v21.1
+# Requirements traceability — v21.2
 
-| Requirement | Implementation | Evidence | Status |
-|---|---|---|---|
-| E1 provenance | Source catalog; ACS reference period, provider URL, retrieval timestamp, status | Code present; live provider contract test not run | Partial |
-| E1 persistence | Dedicated context_observations table; source-period-indicator upsert | Code and migration present; DB integration test pending | Implemented in code |
-| E1 context display | Frontend displays six ACS measures with source and period | Code present; browser test pending | Implemented in code |
-| E1 fallback | Provider failures surfaced; no silent mock substitution | Code present; outage test pending | Partial |
-| E2 constructs | Separate transition/appreciation/displacement scoring | Unit tests authored in v21.0 | Implemented/tested for unit cases |
-| E2 data separation | Descriptive ACS context never used as scored indicator | Separate table and API | Implemented in code |
-| E3 ACS | On-demand tract ACS 5-year adapter for configured Allegheny County tracts | Adapter present; live request not verified here | Integration unverified |
-| E3 HMDA/permits | Explicitly not implemented | Source catalog | Not implemented |
-| V stakeholder views | Construct-specific presentation and shared context panel | Browser test pending | Partial |
-| F forecasting | Naive drift with minimum five annual points; API currently supplies no history | Short-history unit test | Partial |
-| M simulation/scenarios | Seeded Monte Carlo and user-supplied assumptions | Reproducibility test authored | Partial |
-| Q validation | Train/validation/test metrics and naive baseline flags | Unit test authored; no historical evidence | Partial |
-| PL persistence | SQLAlchemy runtime models and PostGIS schema | Live DB integration pending | Partial |
-| PL security | CORS allow-list, admin bearer token, basic per-IP rate limit | Security suite pending | Partial |
-| L land | Not exposed; no parcel appraisal invented | N/A | Not implemented |
-| K catalysts | No retrieval integration | N/A | Not implemented |
-| G geography | 11-digit GEOID validation and configured tract membership check | API test pending | Partial |
+| Requirement | Implementation | Status |
+|---|---|---|
+| Data provenance | ACS source, reference period, retrieval timestamp, provider URL, status | Implemented in code; runtime verification pending |
+| ACS uncertainty | Published margins of error retained in context metadata and returned by API | Implemented in code |
+| Block-group geography | Configured 12-digit block-group GeoJSON; API supports tract and block group | Implemented in code; geographic completeness limited to configured 214 features |
+| Dynamic choropleth | Map endpoint joins observed metric values to block-group geometries; missing values remain neutral | Implemented in code; browser test pending |
+| Parcel geometry | County EGIS viewport query, 500-feature cap, visible at zoom 15+ | Implemented in code; live provider test pending |
+| Parcel property records | WPRDC Property API lookup by 16-digit parcel identifier | Adapter implemented; live response pending |
+| Street/building context | Mapbox basemap at close zoom | Basemap context only; dedicated street/building analytical layers pending |
+| Block-level polygons | No block polygon layer yet | Not implemented |
+| Parcel-level analytics | Parcel boundaries and source lookup exist; no validated parcel-level opportunity or risk score | Not implemented |
+| ACS batch ingestion | Single county-wide block-group request filtered to configured Pittsburgh block groups | Implemented in code; live Census contract test pending |
+| Forecast data integrity | Forecast uses only live indicator observations; excludes pooled ACS context | Implemented in code |
+| Forecast model | Naive-drift experimental baseline with five-observation minimum | Experimental; not analytically validated |
+| Investor interpretation | User-assumption rent / illustrative NOI calculator | Implemented in frontend; UX testing pending |
+| Resident/planner/researcher views | Separate plain-language explanations and provenance | Implemented in frontend; user testing pending |
+| Overfitting / underfitting | Existing evaluation endpoint reports diagnostics and baseline comparison | Evaluation utility only; not model approval |
+| Monte Carlo | Seeded conditional scenario simulator | Existing implementation; not a probability-of-profit model |
+| Production readiness | Security, monitoring, backups, provider SLAs, complete spatial coverage, fair-housing review | Not production ready |
 
-## Acceptance distinctions
-- Implemented in code: see table above.
-- Successfully tested: previously authored analytics unit tests have not been executed in this delivery environment.
-- Live external data: ACS requests are implemented; no live response has been verified in this delivery. When the app successfully ingests a response, individual records are marked live.
-- Analytically validated: none. No historical or independent out-of-sample predictive validation has been performed.
-- Production ready: no. Security, operations, data coverage, monitoring, backups, legal/fair-housing review, and model validation remain outstanding.
+## Geographic resolution rules
 
-## Important interpretation
-A successfully loaded ACS context panel is not evidence that the opportunity scores are ready. A single ACS 5-year estimate is a pooled descriptive level; it does not establish annual change, causality, or a forecast. The application deliberately keeps those values separate from scored indicators.
+1. A parcel-level observation must be linked by parcel identifier or a verified spatial join.
+2. A block-group estimate must never be displayed as though it were a parcel-specific value.
+3. Tract estimates must not be copied into block groups or parcels.
+4. Aggregation upward is permitted only with a documented statistical method and appropriate denominators.
+5. Missing observations remain missing; map color must not imply an inferred value.
+6. ACS five-year estimates are pooled and overlapping. They are context, not independent annual time-series samples.
+
+## Acceptance tests still required in Codespaces
+
+- Verify GET /health reports the expected API version and database connection.
+- Verify the configured block-group GeoJSON returns 214 features and all GEOIDs are unique 12-digit IDs.
+- Run ACS batch ingestion and inspect provider response, returned count, missing GEOIDs, and MOEs.
+- Confirm context rows persist after backend restart.
+- Confirm map coverage counts match the persisted metric observations.
+- Zoom to 15+ and verify county parcel polygons load only in the viewport.
+- Click a parcel, confirm PIN handling, and test WPRDC property lookup.
+- Verify forecast returns insufficient history until five distinct annual live indicator observations exist.
+- Run frontend production build and test all four views at desktop and mobile sizes.
