@@ -15,7 +15,7 @@ const LABELS:Record<string,string>={population_total:"Population",median_househo
 function colorExpression(metric:Metric):any{return ["case",["==",["get","metric_value"],null],"#465263",["step",["get","metric_value"],"#276b67",METRICS[metric].thresholds[0],"#648d72",METRICS[metric].thresholds[1],"#b6a15d",METRICS[metric].thresholds[2],"#c77d55",METRICS[metric].thresholds[3],"#b95d55",METRICS[metric].thresholds[4],"#873f49"]];}
 export default function Home(){
  const mapNode=useRef<HTMLDivElement>(null),mapRef=useRef<mapboxgl.Map|null>(null);
- const [view,setView]=useState<View>("investor"),[metric,setMetric]=useState<Metric>("median_gross_rent"),[geo,setGeo]=useState(""),[context,setContext]=useState<ContextRow[]>([]),[assessment,setAssessment]=useState<any>(null),[mapSummary,setMapSummary]=useState<any>(null),[sources,setSources]=useState<any[]>([]),[forecast,setForecast]=useState<any>(null),[loading,setLoading]=useState(false),[error,setError]=useState(""),[ingestion,setIngestion]=useState("Preparing Pittsburgh block-group data…"),[parcelId,setParcelId]=useState(""),[parcel,setParcel]=useState<any>(null),[parcelCoverage,setParcelCoverage]=useState<any>(null);const metricRef=useRef<Metric>(metric);
+ const [view,setView]=useState<View>("investor"),[metric,setMetric]=useState<Metric>("median_gross_rent"),[geo,setGeo]=useState(""),[context,setContext]=useState<ContextRow[]>([]),[assessment,setAssessment]=useState<any>(null),[mapSummary,setMapSummary]=useState<any>(null),[sources,setSources]=useState<any[]>([]),[forecast,setForecast]=useState<any>(null),[loading,setLoading]=useState(false),[error,setError]=useState(""),[ingestion,setIngestion]=useState("Preparing Pittsburgh block-group data…"),[parcelId,setParcelId]=useState(""),[parcel,setParcel]=useState<any>(null),[parcelCoverage,setParcelCoverage]=useState<any>(null),[streetCoverage,setStreetCoverage]=useState<any>(null);const metricRef=useRef<Metric>(metric);
  const [monthlyRent,setMonthlyRent]=useState("1500"),[rentGrowth,setRentGrowth]=useState("3"),[expenseRatio,setExpenseRatio]=useState("35");
  useEffect(()=>{metricRef.current=metric;},[metric]);
  const loadMapData=useCallback(async(m:mapboxgl.Map)=>{
@@ -28,12 +28,21 @@ export default function Home(){
  useEffect(()=>{fetch(API+"/v1/data-sources").then(r=>r.json()).then(x=>setSources(x.sources||[])).catch(()=>setError("The API is unavailable. Check that the backend is running."));},[]);
  useEffect(()=>{
   const token=process.env.NEXT_PUBLIC_MAPBOX_TOKEN;if(!mapNode.current||!token||mapRef.current)return;
-  mapboxgl.accessToken=token;let parcelRequestId=0;const m=new mapboxgl.Map({container:mapNode.current,style:"mapbox://styles/mapbox/dark-v11",center:[-80.0,40.445],zoom:10.7, minZoom:9,maxZoom:19,attributionControl:true});mapRef.current=m;
+  mapboxgl.accessToken=token;let parcelRequestId=0,streetRequestId=0;const m=new mapboxgl.Map({container:mapNode.current,style:"mapbox://styles/mapbox/dark-v11",center:[-80.0,40.445],zoom:10.7, minZoom:9,maxZoom:19,attributionControl:true});mapRef.current=m;
   m.addControl(new mapboxgl.NavigationControl({visualizePitch:true}),"top-right");m.addControl(new mapboxgl.ScaleControl({unit:"imperial"}),"bottom-left");
   m.on("load",async()=>{
    try{
     const tr=await fetch(API+"/v1/geographies?level=tract");if(!tr.ok)throw new Error("Pittsburgh tract boundaries unavailable");const td=await tr.json();
     m.addSource("tracts",{type:"geojson",data:td});m.addLayer({id:"tract-fill",type:"fill",source:"tracts",maxzoom:11.2,paint:{"fill-color":"#53657a","fill-opacity":0.18}});m.addLayer({id:"tract-line",type:"line",source:"tracts",maxzoom:11.2,paint:{"line-color":"#a9bacb","line-width":1.1,"line-opacity":0.65}});
+    const refreshStreets=async()=>{
+    const requestId=++streetRequestId;
+    if(m.getZoom()<13){streetRequestId++;if(m.getLayer("street-lines"))m.setLayoutProperty("street-lines","visibility","none");if(m.getLayer("street-labels"))m.setLayoutProperty("street-labels","visibility","none");return;}
+    const b=m.getBounds(),bbox=[b.getWest(),b.getSouth(),b.getEast(),b.getNorth()].map(v=>v.toFixed(6)).join(",");
+    const sr=await fetch(API+"/v1/streets/geojson?bbox="+encodeURIComponent(bbox));const sd=await sr.json();if(requestId!==streetRequestId)return;if(!sr.ok)throw new Error(sd.detail?.detail||sd.detail?.message||"Street centerline request failed");
+    setStreetCoverage(sd.metadata);
+    const ss=m.getSource("streets") as mapboxgl.GeoJSONSource|undefined;if(ss)ss.setData(sd);else{m.addSource("streets",{type:"geojson",data:sd});m.addLayer({id:"street-lines",type:"line",source:"streets",minzoom:13,paint:{"line-color":"#8da7b4","line-width":1.15,"line-opacity":0.62}});m.addLayer({id:"street-labels",type:"symbol",source:"streets",minzoom:14,layout:{"symbol-placement":"line","text-field":["coalesce",["get","FULL_NAME"],["get","ST_NAME"]],"text-size":9,"text-font":["Open Sans Regular","Arial Unicode MS Regular"],"text-max-angle":35},paint:{"text-color":"#d3e0e5","text-halo-color":"#101a23","text-halo-width":1.2}});}
+    if(m.getLayer("street-lines"))m.setLayoutProperty("street-lines","visibility","visible");if(m.getLayer("street-labels"))m.setLayoutProperty("street-labels","visibility","visible");
+   };
     const refreshParcels=async()=>{
     const requestId=++parcelRequestId;
     if(m.getZoom()<15){parcelRequestId++;if(m.getLayer("parcel-fill"))m.setLayoutProperty("parcel-fill","visibility","none");if(m.getLayer("parcel-line"))m.setLayoutProperty("parcel-line","visibility","none");return;}
@@ -43,7 +52,7 @@ export default function Home(){
     const ps=m.getSource("parcels") as mapboxgl.GeoJSONSource|undefined;if(ps)ps.setData(pd);else{m.addSource("parcels",{type:"geojson",data:pd});m.addLayer({id:"parcel-fill",type:"fill",source:"parcels",minzoom:15,paint:{"fill-color":"#93bdb0","fill-opacity":0.035}});m.addLayer({id:"parcel-line",type:"line",source:"parcels",minzoom:15,paint:{"line-color":"#a9c6bd","line-width":0.65,"line-opacity":0.72}});}
     if(m.getLayer("parcel-fill"))m.setLayoutProperty("parcel-fill","visibility","visible");if(m.getLayer("parcel-line"))m.setLayoutProperty("parcel-line","visibility","visible");
    };
-   m.on("moveend",()=>{refreshParcels().catch(e=>setError(e.message));});
+   m.on("moveend",()=>{refreshStreets().catch(e=>setError(e.message));refreshParcels().catch(e=>setError(e.message));});
    const handleMapClick=(e:any)=>{
     const layers=["parcel-fill","blockgroup-fill","tract-fill"].filter(id=>m.getLayer(id)&&m.getLayoutProperty(id,"visibility")!=="none");
     const hits=m.queryRenderedFeatures(e.point,{layers});
@@ -60,7 +69,7 @@ export default function Home(){
    else setIngestion(`${sd.summary.observed} block groups have stored observations for this layer.`);
    }catch(e:any){setIngestion("Map data is incomplete; geography boundaries remain available.");setError(e.message);}
   });
-  return()=>{parcelRequestId++;m.remove();mapRef.current=null;};
+  return()=>{parcelRequestId++;streetRequestId++;m.remove();mapRef.current=null;};
  },[loadMapData]);
  useEffect(()=>{const m=mapRef.current;if(m?.isStyleLoaded())loadMapData(m).catch(e=>setError(e.message));},[metric,loadMapData]);
  useEffect(()=>{if(!geo)return;let cancelled=false;setLoading(true);setError("");setContext([]);setAssessment(null);setForecast(null);(async()=>{
@@ -80,7 +89,7 @@ export default function Home(){
   <header className="topbar"><div className="brandmark">U<span>I</span></div><div className="brandcopy"><div className="brandname">URBAN INTELLIGENCE</div><div className="brandmeta">PITTSBURGH · LAND & NEIGHBORHOOD RESEARCH</div></div><div className="top-status"><i/> Evidence-first · {ingestion}</div></header>
   <section className="workspace"><div className="map-wrap"><div ref={mapNode} className="map-canvas"/>{!process.env.NEXT_PUBLIC_MAPBOX_TOKEN&&<div className="map-overlay"><h2>Mapbox token required</h2><p>Add NEXT_PUBLIC_MAPBOX_TOKEN to frontend/.env.local.</p></div>}
    <div className="map-controls"><label htmlFor="metric">MAP LAYER</label><select id="metric" value={metric} onChange={e=>setMetric(e.target.value as Metric)}>{Object.entries(METRICS).map(([k,v])=><option key={k} value={k}>{v.label}</option>)}</select><div className="legend"><span>LOW</span><i className="swatch s1"/><i className="swatch s2"/><i className="swatch s3"/><i className="swatch s4"/><i className="swatch s5"/><span>HIGH</span><i className="swatch missing"/><span>NO DATA</span></div><div className="map-hint">Zoom in to explore block groups, street names, building outlines, and individual parcel boundaries. Higher values are not automatically better.</div></div>
-   <div className="map-footer"><span>{mapSummary?mapSummary.observed+" / "+mapSummary.geographies+" block groups with data":"Loading map coverage"}</span><span>{parcelCoverage?`${parcelCoverage.returned} parcel outlines${parcelCoverage.truncated?" · result capped; zoom further":""}`:"Zoom to street level to load parcel boundaries"} · {metric.replaceAll("_"," ")}</span></div>
+   <div className="map-footer"><span>{mapSummary?mapSummary.observed+" / "+mapSummary.geographies+" block groups with data":"Loading map coverage"}</span><span>{streetCoverage?`${streetCoverage.returned} street segments`:"Zoom to street scale for street data"} · {parcelCoverage?`${parcelCoverage.returned} parcels${parcelCoverage.truncated?" · capped":""}`:"zoom closer for parcel boundaries"} · {metric.replaceAll("_"," ")}</span></div>
   </div>
   <aside className="sidepanel"><div className="panel-head"><div className="eyebrow">LAND INTELLIGENCE</div><h1>Understand the ground beneath the numbers.</h1><p>Explore properties, blocks, streets, and neighborhood change through traceable public evidence.</p></div>
    <nav className="view-tabs">{(["investor","resident","city","researcher"] as View[]).map(v=><button key={v} className={view===v?"active":""} onClick={()=>setView(v)}>{v==="city"?"Planner":v[0].toUpperCase()+v.slice(1)}</button>)}</nav>
