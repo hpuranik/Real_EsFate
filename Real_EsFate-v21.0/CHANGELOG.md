@@ -1,15 +1,20 @@
-# Changelog — v21.1.0
+# Changelog
 
-## Fixed
-- Persist successful ACS results rather than only returning them from the ingestion endpoint.
-- Added a separate context-observation table so descriptive Census values cannot accidentally enter scored constructs.
-- Added an API endpoint to retrieve persisted context values.
-- Frontend now automatically retrieves ACS values for a selected tract when no context records are stored and displays the returned measures with source and reference period.
-- Repeated ingestion updates existing source-period records instead of duplicating them.
-- Corrected geography validation to require 11-digit Allegheny County tract GEOIDs and require membership in the configured Pittsburgh boundary dataset.
-- Improved boundary-loading errors and Census unavailable-value handling.
+## v21.2 — Spatial foundation and data integrity
 
-## Still not implemented
-- ACS-derived trend features with correct uncertainty and time comparability.
-- HMDA and Pittsburgh permits integrations, scheduled ingestion, catalysts, parcel intelligence, and historical panels.
-- Full authentication, observability, backups, legal/fair-housing review, and validated forecasting.
+- Added explicit tract and block-group geography levels.
+- Added a county-wide ACS block-group batch adapter and persisted ACS margins of error.
+- Added a map-data endpoint joining observations to configured block-group polygons with coverage metadata.
+- Added zoom-dependent map hierarchy: tract context, block groups, and viewport-loaded Allegheny County parcel boundaries.
+- Added official county parcel polygon query and WPRDC parcel property lookup adapters.
+- Rebuilt the frontend into a professional map-centered workspace with investor, resident, planner, and researcher views.
+- Added transparent rent / illustrative NOI arithmetic, with assumptions and limitations.
+- Prevented ACS pooled five-year estimates from entering the forecast time series.
+- Added data coverage, provenance, and missing-data behavior. No synthetic values or scores are drawn onto the map.
+- Runtime integrations and production build remain unverified in Codespaces.
+
+## v21.1 — Census context ingestion
+
+- Added ACS context observation persistence and on-demand ingestion.
+- Kept descriptive context separate from scoreable indicators.
+- Added source provenance and ingestion documentation.
