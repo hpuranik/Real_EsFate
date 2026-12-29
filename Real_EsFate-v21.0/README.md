@@ -50,7 +50,7 @@ ACS is pooled over five years. It is useful for small-area context, but not a pa
 
 ### Parcel geometry and property records
 
-- https://gisdata.alleghenycounty.us/arcgis/rest/services/EGIS/Web_Parcels/MapServer/0
+- https://gisdata.alleghenycounty.us/arcgis/rest/services/OPENDATA/Parcels/MapServer/0
 - https://gisdata.alleghenycounty.us/arcgis/rest/services/ACWebsite/RE_MapTab/MapServer/12
 - https://github.com/WPRDC/property-api
 - https://www.pittsburghpa.gov/News-articles/Homepage/MEDIA-ADVISORY-MAYOR-ED-GAINEY-AND-WESTERN-PA-REGIONAL-DATA-CENTER-HOST-LAUNCH-OF-%E2%80%9CPARCELS-N%E2%80%99AT%E2%80%9D-%E2%80%93-A-NEW-TOOL-FOR-PROPERTY-DATA-IN-ALLEGHENY-COUNTY
