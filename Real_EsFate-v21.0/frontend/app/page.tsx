@@ -3,7 +3,7 @@ import {useCallback,useEffect,useMemo,useRef,useState} from "react";
 import mapboxgl from "mapbox-gl";
 type View="investor"|"resident"|"researcher"|"city";
 type Metric="median_gross_rent"|"median_household_income"|"median_home_value"|"population_total";
-type ContextRow={indicator:string;value:number;unit:string;source:string;source_status:string;reference_period:string;margin_of_error?:number|null};
+type ContextRow={indicator:string;value:number;unit:string;source:string;source_status:string;reference_period:string;margin_of_error?:number|null;name?:string};
 const API=process.env.NEXT_PUBLIC_API_URL||"http://localhost:8000";
 const METRICS:Record<Metric,{label:string;unit:string;thresholds:number[];format:(n:number)=>string}>={
  median_gross_rent:{label:"Median gross rent",unit:"$/month",thresholds:[500,800,1100,1400,1800],format:n=>"$"+Math.round(n).toLocaleString("en-US")},
@@ -15,15 +15,16 @@ const LABELS:Record<string,string>={population_total:"Population",median_househo
 function colorExpression(metric:Metric):any{return ["case",["==",["get","metric_value"],null],"#465263",["step",["get","metric_value"],"#276b67",METRICS[metric].thresholds[0],"#648d72",METRICS[metric].thresholds[1],"#b6a15d",METRICS[metric].thresholds[2],"#c77d55",METRICS[metric].thresholds[3],"#b95d55",METRICS[metric].thresholds[4],"#873f49"]];}
 export default function Home(){
  const mapNode=useRef<HTMLDivElement>(null),mapRef=useRef<mapboxgl.Map|null>(null);
- const [view,setView]=useState<View>("investor"),[metric,setMetric]=useState<Metric>("median_gross_rent"),[geo,setGeo]=useState(""),[context,setContext]=useState<ContextRow[]>([]),[assessment,setAssessment]=useState<any>(null),[mapSummary,setMapSummary]=useState<any>(null),[sources,setSources]=useState<any[]>([]),[forecast,setForecast]=useState<any>(null),[loading,setLoading]=useState(false),[error,setError]=useState(""),[ingestion,setIngestion]=useState("Preparing Pittsburgh block-group data…"),[parcelId,setParcelId]=useState(""),[parcel,setParcel]=useState<any>(null);
+ const [view,setView]=useState<View>("investor"),[metric,setMetric]=useState<Metric>("median_gross_rent"),[geo,setGeo]=useState("");const metricRef=useRef<Metric>(metric);[context,setContext]=useState<ContextRow[]>([]),[assessment,setAssessment]=useState<any>(null),[mapSummary,setMapSummary]=useState<any>(null),[sources,setSources]=useState<any[]>([]),[forecast,setForecast]=useState<any>(null),[loading,setLoading]=useState(false),[error,setError]=useState(""),[ingestion,setIngestion]=useState("Preparing Pittsburgh block-group data…"),[parcelId,setParcelId]=useState(""),[parcel,setParcel]=useState<any>(null);
  const [monthlyRent,setMonthlyRent]=useState("1500"),[rentGrowth,setRentGrowth]=useState("3"),[expenseRatio,setExpenseRatio]=useState("35");
- const mapStyle=useCallback((m:mapboxgl.Map)=>{if(m.getLayer("blockgroup-fill"))m.setPaintProperty("blockgroup-fill","fill-color",colorExpression(metric));},[metric]);
+ useEffect(()=>{metricRef.current=metric;},[metric]);
  const loadMapData=useCallback(async(m:mapboxgl.Map)=>{
-  const r=await fetch(API+`/v1/map/geographies?level=block_group&metric=${metric}`);if(!r.ok)throw new Error("Could not load block-group map data");const d=await r.json();setMapSummary(d.summary);
+  const activeMetric=metricRef.current;
+  const r=await fetch(API+`/v1/map/geographies?level=block_group&metric=${activeMetric}`);if(!r.ok)throw new Error("Could not load block-group map data");const d=await r.json();setMapSummary(d.summary);
   const source=m.getSource("blockgroups") as mapboxgl.GeoJSONSource|undefined;if(source)source.setData(d.geojson);else m.addSource("blockgroups",{type:"geojson",data:d.geojson});
-  if(!m.getLayer("blockgroup-fill")){m.addLayer({id:"blockgroup-fill",type:"fill",source:"blockgroups",minzoom:11.2,paint:{"fill-color":colorExpression(metric),"fill-opacity":0.62}});m.addLayer({id:"blockgroup-line",type:"line",source:"blockgroups",minzoom:11.2,paint:{"line-color":"#d3dfeb","line-width":0.8,"line-opacity":0.58}});}
-  else mapStyle(m);
- },[metric,mapStyle]);
+  if(!m.getLayer("blockgroup-fill")){m.addLayer({id:"blockgroup-fill",type:"fill",source:"blockgroups",minzoom:11.2,paint:{"fill-color":colorExpression(activeMetric),"fill-opacity":0.62}});m.addLayer({id:"blockgroup-line",type:"line",source:"blockgroups",minzoom:11.2,paint:{"line-color":"#d3dfeb","line-width":0.8,"line-opacity":0.58}});}
+  else m.setPaintProperty("blockgroup-fill","fill-color",colorExpression(activeMetric));
+ },[]);
  useEffect(()=>{fetch(API+"/v1/data-sources").then(r=>r.json()).then(x=>setSources(x.sources||[])).catch(()=>setError("The API is unavailable. Check that the backend is running."));},[]);
  useEffect(()=>{
   const token=process.env.NEXT_PUBLIC_MAPBOX_TOKEN;if(!mapNode.current||!token||mapRef.current)return;
@@ -34,7 +35,7 @@ export default function Home(){
     const tr=await fetch(API+"/v1/geographies?level=tract");if(!tr.ok)throw new Error("Pittsburgh tract boundaries unavailable");const td=await tr.json();
     m.addSource("tracts",{type:"geojson",data:td});m.addLayer({id:"tract-fill",type:"fill",source:"tracts",maxzoom:11.2,paint:{"fill-color":"#53657a","fill-opacity":0.18}});m.addLayer({id:"tract-line",type:"line",source:"tracts",maxzoom:11.2,paint:{"line-color":"#a9bacb","line-width":1.1,"line-opacity":0.65}});
     await loadMapData(m);
-    const s=await fetch(API+`/v1/map/geographies?level=block_group&metric=${metric}`);const sd=await s.json();
+    const s=await fetch(API+`/v1/map/geographies?level=block_group&metric=${metricRef.current}`);const sd=await s.json();
     if((sd.summary?.observed||0)===0){setIngestion("Loading official ACS estimates for Pittsburgh block groups…");const ing=await fetch(API+"/v1/ingestion/acs/block-groups",{method:"POST"});const result=await ing.json();if(!ing.ok)throw new Error(result.detail?.detail||result.detail?.message||"Census block-group ingestion failed");setIngestion(`Loaded ${result.returned} of ${result.requested} block groups from ${result.reference_period}.`);await loadMapData(m);}
     else setIngestion(`${sd.summary.observed} block groups have stored observations for this layer.`);
    }catch(e:any){setIngestion("Map data is incomplete; geography boundaries remain available.");setError(e.message);}
@@ -44,7 +45,7 @@ export default function Home(){
   m.on("mouseenter","tract-fill",()=>m.getCanvas().style.cursor="pointer");m.on("mouseleave","tract-fill",()=>m.getCanvas().style.cursor="");
   m.on("mouseenter","blockgroup-fill",()=>m.getCanvas().style.cursor="pointer");m.on("mouseleave","blockgroup-fill",()=>m.getCanvas().style.cursor="");
   return()=>{m.remove();mapRef.current=null;};
- },[loadMapData,metric]);
+ },[loadMapData]);
  useEffect(()=>{const m=mapRef.current;if(m?.isStyleLoaded())loadMapData(m).catch(e=>setError(e.message));},[metric,loadMapData]);
  useEffect(()=>{if(!geo)return;let cancelled=false;setLoading(true);setContext([]);setAssessment(null);setForecast(null);(async()=>{
   try{
