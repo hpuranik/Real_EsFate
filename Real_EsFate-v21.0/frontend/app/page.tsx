@@ -36,7 +36,7 @@ export default function Home(){
     m.addSource("tracts",{type:"geojson",data:td});m.addLayer({id:"tract-fill",type:"fill",source:"tracts",maxzoom:11.2,paint:{"fill-color":"#53657a","fill-opacity":0.18}});m.addLayer({id:"tract-line",type:"line",source:"tracts",maxzoom:11.2,paint:{"line-color":"#a9bacb","line-width":1.1,"line-opacity":0.65}});
     const refreshStreets=async()=>{
     const requestId=++streetRequestId;
-    if(m.getZoom()<13){streetRequestId++;if(m.getLayer("street-lines"))m.setLayoutProperty("street-lines","visibility","none");if(m.getLayer("street-labels"))m.setLayoutProperty("street-labels","visibility","none");return;}
+    if(m.getZoom()<13){streetRequestId++;setStreetCoverage(null);if(m.getLayer("street-lines"))m.setLayoutProperty("street-lines","visibility","none");if(m.getLayer("street-labels"))m.setLayoutProperty("street-labels","visibility","none");return;}
     const b=m.getBounds(),bbox=[b.getWest(),b.getSouth(),b.getEast(),b.getNorth()].map(v=>v.toFixed(6)).join(",");
     const sr=await fetch(API+"/v1/streets/geojson?bbox="+encodeURIComponent(bbox));const sd=await sr.json();if(requestId!==streetRequestId)return;if(!sr.ok)throw new Error(sd.detail?.detail||sd.detail?.message||"Street centerline request failed");
     setStreetCoverage(sd.metadata);
@@ -45,7 +45,7 @@ export default function Home(){
    };
     const refreshParcels=async()=>{
     const requestId=++parcelRequestId;
-    if(m.getZoom()<15){parcelRequestId++;if(m.getLayer("parcel-fill"))m.setLayoutProperty("parcel-fill","visibility","none");if(m.getLayer("parcel-line"))m.setLayoutProperty("parcel-line","visibility","none");return;}
+    if(m.getZoom()<15){parcelRequestId++;setParcelCoverage(null);if(m.getLayer("parcel-fill"))m.setLayoutProperty("parcel-fill","visibility","none");if(m.getLayer("parcel-line"))m.setLayoutProperty("parcel-line","visibility","none");return;}
     const b=m.getBounds(),bbox=[b.getWest(),b.getSouth(),b.getEast(),b.getNorth()].map(v=>v.toFixed(6)).join(",");
     const pr=await fetch(API+"/v1/parcels/geojson?bbox="+encodeURIComponent(bbox));const pd=await pr.json();if(requestId!==parcelRequestId)return;if(!pr.ok)throw new Error(pd.detail?.detail||pd.detail?.message||"Parcel boundary request failed");
     setParcelCoverage(pd.metadata);
