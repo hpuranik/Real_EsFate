@@ -1,4 +1,4 @@
-from app.sources import _measure_payload, _number, ACS_VARIABLES
+from app.sources import _measure_payload, _number, ACS_VARIABLES, normalize_parcel_id
 
 
 def test_acs_estimates_keep_published_margins_of_error():
@@ -39,3 +39,15 @@ def test_acs_missing_moe_does_not_discard_valid_estimate():
     measures = _measure_payload({"B01003_001E": "500", "B01003_001M": "-666666666"})
     assert measures["population_total"]["value"] == 500.0
     assert measures["population_total"]["margin_of_error"] is None
+
+
+def test_parcel_identifier_accepts_county_alphanumeric_pin():
+    assert normalize_parcel_id("0028f00194000000") == "0028F00194000000"
+
+
+def test_parcel_identifier_rejects_wrong_length_or_punctuation():
+    import pytest
+    with pytest.raises(ValueError):
+        normalize_parcel_id("0028F0019400000")
+    with pytest.raises(ValueError):
+        normalize_parcel_id("0028F0019400000/")
