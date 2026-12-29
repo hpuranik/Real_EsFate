@@ -55,7 +55,7 @@ export default function Home(){
    await loadMapData(m);
    m.on("mouseenter","blockgroup-fill",()=>m.getCanvas().style.cursor="pointer");m.on("mouseleave","blockgroup-fill",()=>m.getCanvas().style.cursor="");
    const s=await fetch(API+`/v1/map/geographies?level=block_group&metric=${metricRef.current}`);const sd=await s.json();
-   if((sd.summary?.observed||0)===0){setIngestion("Loading official ACS estimates for Pittsburgh block groups…");const ing=await fetch(API+"/v1/ingestion/acs-batch/block-groups",{method:"POST"});const result=await ing.json();if(!ing.ok)throw new Error(result.detail?.detail||result.detail?.message||"Census block-group ingestion failed");setIngestion(`Loaded ${result.returned} of ${result.requested} block groups from ${result.reference_period}.`);await loadMapData(m);}
+   if((sd.summary?.observed||0)===0||sd.summary?.refresh_required){setIngestion("Loading current official ACS estimates for Pittsburgh block groups…");const ing=await fetch(API+"/v1/ingestion/acs-batch/block-groups",{method:"POST"});const result=await ing.json();if(!ing.ok)throw new Error(result.detail?.detail||result.detail?.message||"Census block-group ingestion failed");setIngestion(`Loaded ${result.returned} of ${result.requested} block groups from ${result.reference_period}.`);await loadMapData(m);}
    else setIngestion(`${sd.summary.observed} block groups have stored observations for this layer.`);
    }catch(e:any){setIngestion("Map data is incomplete; geography boundaries remain available.");setError(e.message);}
   });
