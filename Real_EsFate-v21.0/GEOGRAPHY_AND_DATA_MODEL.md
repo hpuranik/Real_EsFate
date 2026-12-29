@@ -12,7 +12,7 @@ The platform should preserve the native geography and only aggregate or spatiall
 
 ## Geometry sources
 
-- Parcel polygons: Allegheny County EGIS Web Parcels Feature Layer. Load by viewport, not as a citywide GeoJSON dump.
+- Parcel polygons: Allegheny County Open Data Parcels Feature Layer. Load by viewport, not as a citywide GeoJSON dump.
 - Parcel attributes: WPRDC Property API, queried by the county parcel identifier.
 - Tract and block-group polygons: configured GeoJSON in the legacy v19.1 data directory, retained for compatibility in this additive branch.
 - Street centerlines: Allegheny County Addressing Street Centerlines service, loaded by viewport at close zoom; Mapbox basemap supplies additional street/building visual context. Centerline geometry is not a traffic or pedestrian-safety metric.
