@@ -114,7 +114,7 @@ async def fetch_street_geometries(bbox):
  west,south,east,north=[float(x) for x in bbox]
  if not (-81<west<east<-79 and 39<south<north<42):
   raise ValueError("Map extent is outside the supported Allegheny County area.")
- url="https://gisdata.alleghenycounty.us/arcgis/rest/services/Addressing/Addressing_Centerlines/MapServer/0/query"
+ url="https://gisdata.alleghenycounty.us/arcgis/rest/services/ACWebsite/RE_MapTab/MapServer/12/query"
  params={"where":"1=1","geometry":f"{west},{south},{east},{north}","geometryType":"esriGeometryEnvelope","inSR":"4326","spatialRel":"esriSpatialRelIntersects","outFields":"OBJECTID,FULL_NAME,ST_NAME,ST_TYPE,ST_PREFIX,ST_SUFFIX,SPEED,ONEWAY","returnGeometry":"true","outSR":"4326","resultRecordCount":"1000","f":"geojson"}
  async with httpx.AsyncClient(timeout=35) as client:
   response=await client.get(url,params=params)
