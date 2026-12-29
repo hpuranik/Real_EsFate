@@ -93,7 +93,9 @@ def map_geographies(level:str=Query(default="block_group",pattern="^(tract|block
   props["metric_value"]=row.value if row else None;props["data_status"]="observed" if row else "no_data";props["reference_period"]=row.reference_period if row else None
   props["margin_of_error"]=(row.metadata_json or {}).get("margin_of_error") if row else None
   if row:observed+=1
- return {"geojson":features,"summary":{"level":level,"metric":metric,"geographies":len(ids),"observed":observed,"missing":len(ids)-observed,"coverage":round(observed/len(ids),3) if ids else 0}}
+ stored_period=max((row.reference_period for row in by_id.values()),default=None)
+ expected_period=f"ACS {settings.census_acs_year} 5-year"
+ return {"geojson":features,"summary":{"level":level,"metric":metric,"geographies":len(ids),"observed":observed,"missing":len(ids)-observed,"coverage":round(observed/len(ids),3) if ids else 0,"stored_reference_period":stored_period,"expected_reference_period":expected_period,"refresh_required":stored_period!=expected_period}}
 @app.get("/v1/assessments/{geography_id}")
 def assessment(geography_id:str,db:Session=Depends(get_db)):
  require_known_geo(geography_id);rows=db.query(models.Observation).filter_by(geography_id=geography_id).all()
