@@ -134,7 +134,10 @@ async def parcel(parcel_id:str):
 @app.post("/v1/forecasts")
 def create_forecast(r:ForecastRequest,db:Session=Depends(get_db)):
  require_known_geo(r.geography_id)
- rows=db.query(models.ContextObservation).filter_by(geography_id=r.geography_id,indicator=r.target).all()
+ # Forecasts consume validated time-series indicator observations only.
+ # ACS 5-year context estimates are deliberately excluded: adjacent releases
+ # overlap in collection windows and are not independent annual observations.
+ rows=db.query(models.Observation).filter_by(geography_id=r.geography_id,indicator=r.target,source_status="live").all()
  history=[]
  for row in rows:
   match=re.search(r"(20\\d{2})",row.reference_period or "")
