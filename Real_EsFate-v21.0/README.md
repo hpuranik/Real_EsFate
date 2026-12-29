@@ -2,6 +2,8 @@
 
 ## Purpose of this release
 
+The implementation directory intentionally remains named Real_EsFate-v21.0 so existing Codespaces paths and local environment files remain stable; the active release branch and API version are v21.2. Do not rename the directory as part of this update.
+
 v21.2 prioritizes the spatial and data foundation. The map now moves from census-tract context to census block groups as the user zooms in, and to individual parcel boundaries at street-level zoom. It preserves the distinction between parcel geometry, parcel records, block-group estimates, and tract-level context.
 
 ## Spatial hierarchy
