@@ -27,7 +27,7 @@ The 214 block-group geometries are the currently configured local coverage, not 
 - GET /v1/map/geographies?level=block_group&metric=... joins persisted observations to geometry and returns coverage metadata.
 - The map renders tract context at neighborhood scale, block groups at closer zoom, and county parcel polygons at zoom 15+ from the official Allegheny County EGIS Web Parcels service.
 - GET /v1/parcels/geojson?bbox=west,south,east,north queries only the current viewport, with a 1,000-feature response cap.
-- GET /v1/parcels/{16-digit-id} calls the WPRDC Property API for parcel-linked records.
+- GET /v1/parcels/{16-digit-id} calls the WPRDC Property API and stores an immutable raw response snapshot; GET /v1/parcels/{16-digit-id}/history lists prior retrievals.
 - The investor view includes an explicitly assumption-driven gross-rent / illustrative NOI calculator; it is not a forecast or valuation.
 - Resident, planner, and researcher views explain what the current evidence does and does not support.
 - Forecast endpoint reads only live time-series indicator observations. It deliberately excludes ACS 5-year context estimates because adjacent five-year releases overlap and should not be treated as independent annual observations.
@@ -85,6 +85,7 @@ Useful endpoints:
 - GET /v1/map/geographies?level=block_group&metric=median_gross_rent
 - GET /v1/parcels/geojson?bbox=-80.02,40.42,-79.98,40.46
 - GET /v1/parcels/{16-digit-parcel-id}
+- GET /v1/parcels/{16-digit-parcel-id}/history
 - GET /docs
 
 ## Verification status
