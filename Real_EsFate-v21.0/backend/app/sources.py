@@ -13,7 +13,8 @@ ACS_VARIABLES={
 }
 SOURCE_CATALOG=[
  {"id":"census_acs5","name":"U.S. Census ACS 5-Year","status":"live_adapter_not_runtime_verified","coverage":"U.S.; tract and block-group estimates where published","reference_period":f"ACS {settings.census_acs_year} 5-year","retrieval":"On-demand block-group batch or selected tract","variables":[v[0] for v in ACS_VARIABLES.values()],"limitations":["Five-year pooled estimates, not annual point observations","Margins of error retained with each observation"]},
- {"id":"wprdc_property_api","name":"WPRDC / Allegheny County parcel property API","status":"adapter_documented_not_runtime_verified","coverage":"Allegheny County parcel records","retrieval":"On-demand by 16-digit parcel identifier","limitations":["Parcel geometry availability depends on provider response","No parcel-level forecast is inferred from tract-level data"]},
+ {"id":"allegheny_parcel_boundaries","name":"Allegheny County EGIS Web Parcels","status":"viewport_adapter_not_runtime_verified","coverage":"Allegheny County parcel polygons","retrieval":"Viewport bounding-box query at close map zoom","attributes":["PIN","MAPBLOCKLOT","CALCACREAGE"],"limitations":["Map viewport query is capped at 1,000 features","Parcel geometry is not a valuation or parcel score"]},
+ {"id":"wprdc_property_api","name":"WPRDC / Allegheny County parcel property API","status":"adapter_documented_not_runtime_verified","coverage":"Allegheny County parcel records","retrieval":"On-demand by 16-digit parcel identifier; raw responses are snapshotted","limitations":["Provider datasets vary by parcel","No parcel-level forecast is inferred from tract-level data"]},
  {"id":"hmda","name":"CFPB HMDA","status":"not_implemented","coverage":"U.S. mortgage disclosures"},
  {"id":"pittsburgh_permits","name":"Pittsburgh/WPRDC permits","status":"not_implemented","coverage":"Provider dataset dependent"}
 ]
@@ -82,6 +83,8 @@ async def fetch_parcel(parcel_id):
   payload=response.json()
  if not isinstance(payload,dict):
   raise ValueError("Parcel provider returned an unexpected response.")
+ if payload.get("success") is False:
+  raise ValueError(str(payload.get("help") or "The parcel provider could not retrieve this identifier."))
  return {"parcel_id":parcel_id,"source":"WPRDC Property API / Allegheny County","source_status":"live","retrieved_at":datetime.now(timezone.utc).isoformat(),"provider_url":str(response.url),"provider_response":payload,"limitations":["Provider fields vary by parcel and contributing dataset.","Parcel geometry is returned only if present in the provider response.","This endpoint does not calculate a parcel appraisal or investment return."]}
 
 async def fetch_parcel_geometries(bbox):
