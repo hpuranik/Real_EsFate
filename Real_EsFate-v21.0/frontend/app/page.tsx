@@ -47,9 +47,9 @@ export default function Home(){
    const handleMapClick=(e:any)=>{
     const layers=["parcel-fill","blockgroup-fill","tract-fill"].filter(id=>m.getLayer(id)&&m.getLayoutProperty(id,"visibility")!=="none");
     const hits=m.queryRenderedFeatures(e.point,{layers});
-    const parcelFeature=hits.find(x=>x.layer?.id==="parcel-fill");
+    const parcelFeature:any=hits.find(x=>x.layer?.id==="parcel-fill");
     if(parcelFeature){const pin=String(parcelFeature.properties?.PIN||"");if(pin){setParcelId(pin);if(pin.length===16){fetch(API+"/v1/parcels/"+pin).then(r=>r.json()).then(d=>{if(d.provider_response)setParcel(d);else setError(d.detail?.message||"Parcel detail lookup failed");}).catch(err=>setError(err.message));}}return;}
-    const f=hits.find(x=>x.layer?.id==="blockgroup-fill")||hits.find(x=>x.layer?.id==="tract-fill");const id=String(f?.properties?.tract_id||"");if(id)setGeo(id);
+    const f:any=hits.find(x=>x.layer?.id==="blockgroup-fill")||hits.find(x=>x.layer?.id==="tract-fill");const id=String(f?.properties?.tract_id||"");if(id)setGeo(id);
    };
    m.on("click",handleMapClick);
    m.on("mouseenter","tract-fill",()=>m.getCanvas().style.cursor="pointer");m.on("mouseleave","tract-fill",()=>m.getCanvas().style.cursor="");
