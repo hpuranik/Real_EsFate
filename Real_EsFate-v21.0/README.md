@@ -121,7 +121,7 @@ npm install
 npm run build
 ~~~
 
-A GitHub Actions workflow runs both checks on pushes to the v21.2 branch. These checks do not replace live Census, parcel-provider, database migration, or browser acceptance tests.
+A GitHub Actions workflow runs both checks on pushes to the v21.3 branch. These checks do not replace live Census, parcel-provider, database migration, or browser acceptance tests.
 
 ## Verification status
 
