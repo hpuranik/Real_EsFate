@@ -7,6 +7,7 @@
 - Added a map-data endpoint joining observations to configured block-group polygons with coverage metadata.
 - Added zoom-dependent map hierarchy: tract context, block groups, and viewport-loaded Allegheny County parcel boundaries.
 - Added official county parcel polygon query and WPRDC parcel property lookup adapters.
+- Persisted immutable raw parcel-provider snapshots and exposed retrieval history.
 - Rebuilt the frontend into a professional map-centered workspace with investor, resident, planner, and researcher views.
 - Added transparent rent / illustrative NOI arithmetic, with assumptions and limitations.
 - Prevented ACS pooled five-year estimates from entering the forecast time series.
