@@ -73,9 +73,13 @@ async def fetch_acs_block_groups(geoids):
    found[geoid]={"geography_id":geoid,"name":row.get("NAME"),"source":"U.S. Census ACS 5-Year","source_status":"live","reference_period":f"ACS {settings.census_acs_year} 5-year","retrieved_at":datetime.now(timezone.utc).isoformat(),"measures":_measure_payload(row),"provider_url":str(response.url),"limitations":["ACS 5-year estimates pool multiple years and are not annual point observations.","Margins of error are provided by Census and retained with each measure.","Descriptive levels are not automatically converted into growth rates or scores."]}
  return {"records":found,"requested":len(wanted),"returned":len(found),"provider_url":str(response.url)}
 
-async def fetch_parcel(parcel_id):
- if not parcel_id.isascii() or not parcel_id.isalnum() or len(parcel_id)!=16:
+def normalize_parcel_id(parcel_id):
+ if not isinstance(parcel_id,str) or not parcel_id.isascii() or not parcel_id.isalnum() or len(parcel_id)!=16:
   raise ValueError("Parcel identifier must contain exactly 16 alphanumeric characters.")
+ return parcel_id.upper()
+
+async def fetch_parcel(parcel_id):
+ parcel_id=normalize_parcel_id(parcel_id)
  url=f"https://tools.wprdc.org/property-api/v0/parcels/{parcel_id}"
  async with httpx.AsyncClient(timeout=25) as client:
   response=await client.get(url)
