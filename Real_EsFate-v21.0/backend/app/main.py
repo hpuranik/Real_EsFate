@@ -12,7 +12,7 @@ from .db import Base,engine,get_db,check_database
 from . import models
 from .schemas import SimulationRequest,ForecastRequest,ScenarioRequest,ValidationRequest
 from .analytics import assess,simulate,stable_seed,forecast,evaluate
-from .sources import SOURCE_CATALOG,fetch_acs_tract,fetch_acs_block_groups,fetch_parcel,ACS_VARIABLES
+from .sources import SOURCE_CATALOG,fetch_acs_tract,fetch_acs_block_groups,fetch_parcel,fetch_parcel_geometries,ACS_VARIABLES
 Base.metadata.create_all(bind=engine)
 app=FastAPI(title="Urban Intelligence API",version="21.2.0",description="Evidence-first parcel, block, street, and neighborhood intelligence.")
 app.add_middleware(CORSMiddleware,allow_origins=settings.allowed_origins,allow_credentials=False,allow_methods=["GET","POST"],allow_headers=["Authorization","Content-Type"])
@@ -118,6 +118,14 @@ async def ingest_block_groups(db:Session=Depends(get_db)):
  try:db.commit()
  except Exception:db.rollback();raise HTTPException(500,"Block-group ACS observations could not be committed")
  return {"source":"U.S. Census ACS 5-Year","reference_period":f"ACS {settings.census_acs_year} 5-year","requested":len(geoids),"returned":batch["returned"],"missing_geographies":missing,"inserted":inserted,"updated":updated,"provider_url":batch["provider_url"],"limitations":["Block-group estimates are still five-year pooled estimates.","A block-group estimate is not parcel-specific.","Missing estimates remain missing; no values are interpolated or fabricated."]}
+
+@app.get("/v1/parcels/geojson")
+async def parcel_geometries(bbox:str=Query(...,description="west,south,east,north in WGS84")):
+ try:
+  result=await fetch_parcel_geometries(bbox.split(","))
+  return result
+ except ValueError as e:raise HTTPException(422,str(e))
+ except Exception as e:raise HTTPException(502,{"message":"County parcel geometry request failed","exception_type":type(e).__name__,"detail":str(e)[:300]})
 @app.get("/v1/parcels/{parcel_id}")
 async def parcel(parcel_id:str):
  try:return await fetch_parcel(parcel_id)
