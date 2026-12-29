@@ -91,7 +91,7 @@ async def fetch_parcel_geometries(bbox):
  if not (-81<west<east<-79 and 39<south<north<42):
   raise ValueError("Map extent is outside the supported Allegheny County area.")
  url="https://gisdata.alleghenycounty.us/arcgis/rest/services/EGIS/Web_Parcels/MapServer/0/query"
- params={"where":"1=1","geometry":f"{west},{south},{east},{north}","geometryType":"esriGeometryEnvelope","inSR":"4326","spatialRel":"esriSpatialRelIntersects","outFields":"PIN,MAPBLOCKLOT,CALCACREAGE","returnGeometry":"true","outSR":"4326","resultRecordCount":"500","f":"geojson"}
+ params={"where":"1=1","geometry":f"{west},{south},{east},{north}","geometryType":"esriGeometryEnvelope","inSR":"4326","spatialRel":"esriSpatialRelIntersects","outFields":"PIN,MAPBLOCKLOT,CALCACREAGE","returnGeometry":"true","outSR":"4326","resultRecordCount":"1000","f":"geojson"}
  async with httpx.AsyncClient(timeout=35) as client:
   response=await client.get(url,params=params)
   response.raise_for_status()
