@@ -187,7 +187,7 @@ def scenario(r:ScenarioRequest):
 def validation(r:ValidationRequest):return evaluate([x.model_dump() for x in r.rows],r.target,r.horizon_years)
 @app.get("/v1/admin/data-status",dependencies=[Depends(admin)])
 def admin_status(db:Session=Depends(get_db)):
- return {"indicator_observations_stored":db.query(models.Observation).count(),"context_observations_stored":db.query(models.ContextObservation).count(),"database_connected":check_database(),"sources":SOURCE_CATALOG}
+ return {"indicator_observations_stored":db.query(models.Observation).count(),"context_observations_stored":db.query(models.ContextObservation).count(),"parcel_snapshots_stored":db.query(models.ParcelSnapshot).count(),"database_connected":check_database(),"sources":SOURCE_CATALOG}
 @app.get("/v1/admin/audit-events",dependencies=[Depends(admin)])
 def audit(db:Session=Depends(get_db)):
  return [{"actor":r.actor,"action":r.action,"resource":r.resource,"detail":r.detail,"created_at":r.created_at.isoformat()} for r in db.query(models.AuditEvent).order_by(models.AuditEvent.created_at.desc()).limit(200).all()]
