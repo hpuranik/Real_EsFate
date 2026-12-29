@@ -62,7 +62,7 @@ export default function Home(){
   return()=>{m.remove();mapRef.current=null;};
  },[loadMapData]);
  useEffect(()=>{const m=mapRef.current;if(m?.isStyleLoaded())loadMapData(m).catch(e=>setError(e.message));},[metric,loadMapData]);
- useEffect(()=>{if(!geo)return;let cancelled=false;setLoading(true);setContext([]);setAssessment(null);setForecast(null);(async()=>{
+ useEffect(()=>{if(!geo)return;let cancelled=false;setLoading(true);setError("");setContext([]);setAssessment(null);setForecast(null);(async()=>{
   try{
    const [cr,ar]=await Promise.all([fetch(API+"/v1/context/"+geo),fetch(API+"/v1/assessments/"+geo)]);if(!cr.ok||!ar.ok)throw new Error("Could not retrieve selected geography records");
    const [cd,ad]=await Promise.all([cr.json(),ar.json()]);if(cancelled)return;let rows=cd.observations||[];
