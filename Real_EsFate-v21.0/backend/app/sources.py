@@ -1,50 +1,85 @@
-from datetime import datetime,timezone
+from datetime import datetime, timezone
 import httpx
 from .config import settings
 
+ACS_BASE=f"https://api.census.gov/data/{settings.census_acs_year}/acs/acs5"
+ACS_VARIABLES={
+ "population_total":("B01003_001E","B01003_001M","persons"),
+ "median_household_income":("B19013_001E","B19013_001M","USD/year"),
+ "median_gross_rent":("B25064_001E","B25064_001M","USD/month"),
+ "median_home_value":("B25077_001E","B25077_001M","USD"),
+ "owner_occupied_units":("B25003_002E","B25003_002M","housing_units"),
+ "renter_occupied_units":("B25003_003E","B25003_003M","housing_units")
+}
 SOURCE_CATALOG=[
- {"id":"census_acs5","name":"U.S. Census ACS 5-Year","status":"on_demand_adapter","coverage":"U.S.; tract level where published","reference_period":f"ACS {settings.census_acs_year} 5-year","retrieval":"On-demand per selected Allegheny County tract","fallback":"Provider errors are surfaced; no silent mock fallback","variables":["B01003_001E population","B19013_001E median household income","B25064_001E median gross rent","B25077_001E median home value","B25003_002E owner-occupied units","B25003_003E renter-occupied units"]},
- {"id":"hmda","name":"CFPB HMDA","status":"not_implemented","coverage":"U.S. mortgage disclosures","retrieval":"Not called in v21"},
- {"id":"pittsburgh_permits","name":"Pittsburgh/WPRDC permits","status":"not_implemented","coverage":"Provider dataset dependent","retrieval":"Not called in v21"}
+ {"id":"census_acs5","name":"U.S. Census ACS 5-Year","status":"live_adapter_not_runtime_verified","coverage":"U.S.; tract and block-group estimates where published","reference_period":f"ACS {settings.census_acs_year} 5-year","retrieval":"On-demand block-group batch or selected tract","variables":[v[0] for v in ACS_VARIABLES.values()],"limitations":["Five-year pooled estimates, not annual point observations","Margins of error retained with each observation"]},
+ {"id":"wprdc_property_api","name":"WPRDC / Allegheny County parcel property API","status":"adapter_documented_not_runtime_verified","coverage":"Allegheny County parcel records","retrieval":"On-demand by 16-digit parcel identifier","limitations":["Parcel geometry availability depends on provider response","No parcel-level forecast is inferred from tract-level data"]},
+ {"id":"hmda","name":"CFPB HMDA","status":"not_implemented","coverage":"U.S. mortgage disclosures"},
+ {"id":"pittsburgh_permits","name":"Pittsburgh/WPRDC permits","status":"not_implemented","coverage":"Provider dataset dependent"}
 ]
 
+def _number(value):
+ try:
+  if value in (None,"","-"): return None
+  n=float(value)
+  return n if abs(n)<100000000 else None
+ except (TypeError,ValueError): return None
+
+def _measure_payload(row):
+ out={}
+ for name,(estimate,moe,unit) in ACS_VARIABLES.items():
+  out[name]={"value":_number(row.get(estimate)),"margin_of_error":_number(row.get(moe)),"unit":unit}
+ return out
+
 async def fetch_acs_tract(geoid):
-    if len(geoid)!=11 or not geoid.startswith("42003") or not geoid.isdigit():
-        raise ValueError("ACS adapter supports 11-digit Allegheny County, PA tract GEOIDs only.")
-    state,county,tract=geoid[:2],geoid[2:5],geoid[5:]
-    variables=["NAME","B01003_001E","B19013_001E","B25064_001E","B25077_001E","B25003_002E","B25003_003E"]
-    params={"get":",".join(variables),"for":f"tract:{tract}","in":f"state:{state} county:{county}"}
-    if settings.census_api_key: params["key"]=settings.census_api_key
-    url=f"https://api.census.gov/data/{settings.census_acs_year}/acs/acs5"
-    async with httpx.AsyncClient(timeout=20) as client:
-        response=await client.get(url,params=params)
-        response.raise_for_status()
-        payload=response.json()
-    if not isinstance(payload,list) or len(payload)<2:
-        raise ValueError("Unexpected Census API response; no tract estimate returned.")
-    data=dict(zip(payload[0],payload[1]))
-    if data.get("GEO_ID") and not str(data["GEO_ID"]).endswith(geoid):
-        raise ValueError("Census returned a different geography than requested.")
-    def num(key):
-        try:
-            value=data.get(key)
-            return float(value) if value not in (None,"","-") and abs(float(value)) < 100000000 else None
-        except (ValueError,TypeError):
-            return None
-    measures={
-      "population_total":(num("B01003_001E"),"persons"),
-      "median_household_income":(num("B19013_001E"),"USD/year"),
-      "median_gross_rent":(num("B25064_001E"),"USD/month"),
-      "median_home_value":(num("B25077_001E"),"USD"),
-      "owner_occupied_units":(num("B25003_002E"),"housing_units"),
-      "renter_occupied_units":(num("B25003_003E"),"housing_units")
-    }
-    return {
-      "geography_id":geoid,"name":data.get("NAME"),
-      "source":"U.S. Census ACS 5-Year","source_status":"live",
-      "reference_period":f"ACS {settings.census_acs_year} 5-year",
-      "retrieved_at":datetime.now(timezone.utc).isoformat(),
-      "measures":{k:{"value":v,"unit":u} for k,(v,u) in measures.items()},
-      "provider_url":str(response.url),
-      "limitations":["ACS 5-year estimates are multi-year pooled estimates, not annual point-in-time observations.","These descriptive levels are not converted into growth rates or opportunity scores.","Margins of error are not currently retrieved; treat estimates with appropriate uncertainty."]
-    }
+ if not geoid.isdigit() or len(geoid) not in (11,12) or not geoid.startswith("42003"):
+  raise ValueError("Expected an 11-digit tract or 12-digit block-group GEOID in Allegheny County, PA.")
+ state,county,tract=geoid[:2],geoid[2:5],geoid[5:11]
+ variables=["NAME"]+[x for pair in ACS_VARIABLES.values() for x in pair[:2]]
+ params={"get":",".join(variables)}
+ if len(geoid)==11:
+  params.update({"for":f"tract:{tract}","in":f"state:{state} county:{county}"})
+ else:
+  params.update({"for":f"block group:{geoid[11]}","in":f"state:{state} county:{county} tract:{tract}"})
+ if settings.census_api_key: params["key"]=settings.census_api_key
+ async with httpx.AsyncClient(timeout=35) as client:
+  response=await client.get(ACS_BASE,params=params)
+  response.raise_for_status()
+  payload=response.json()
+ if not isinstance(payload,list) or len(payload)<2:
+  raise ValueError("Census returned no estimate rows for this geography.")
+ row=dict(zip(payload[0],payload[1]))
+ if len(geoid)==12 and row.get("block group")!=geoid[11]:
+  raise ValueError("Census returned a different block group than requested.")
+ return {"geography_id":geoid,"name":row.get("NAME"),"source":"U.S. Census ACS 5-Year","source_status":"live","reference_period":f"ACS {settings.census_acs_year} 5-year","retrieved_at":datetime.now(timezone.utc).isoformat(),"measures":_measure_payload(row),"provider_url":str(response.url),"limitations":["ACS 5-year estimates pool multiple years and are not annual point observations.","Margins of error are provided by Census and retained with each measure.","Descriptive levels are not automatically converted into growth rates or scores."]}
+
+async def fetch_acs_block_groups(geoids):
+ """One county-wide ACS request; retain only configured Pittsburgh block groups."""
+ variables=["NAME"]+[x for pair in ACS_VARIABLES.values() for x in pair[:2]]
+ params={"get":",".join(variables),"for":"block group:*","in":"state:42 county:003 tract:*"}
+ if settings.census_api_key: params["key"]=settings.census_api_key
+ async with httpx.AsyncClient(timeout=60) as client:
+  response=await client.get(ACS_BASE,params=params)
+  response.raise_for_status()
+  payload=response.json()
+ if not isinstance(payload,list) or len(payload)<2:
+  raise ValueError("Census returned no county block-group rows.")
+ wanted=set(geoids); found={}
+ for values in payload[1:]:
+  row=dict(zip(payload[0],values))
+  geoid=row.get("state","")+row.get("county","")+row.get("tract","")+row.get("block group","")
+  if geoid in wanted:
+   found[geoid]={"geography_id":geoid,"name":row.get("NAME"),"source":"U.S. Census ACS 5-Year","source_status":"live","reference_period":f"ACS {settings.census_acs_year} 5-year","retrieved_at":datetime.now(timezone.utc).isoformat(),"measures":_measure_payload(row),"provider_url":str(response.url),"limitations":["ACS 5-year estimates pool multiple years and are not annual point observations.","Margins of error are provided by Census and retained with each measure.","Descriptive levels are not automatically converted into growth rates or scores."]}
+ return {"records":found,"requested":len(wanted),"returned":len(found),"provider_url":str(response.url)}
+
+async def fetch_parcel(parcel_id):
+ if not parcel_id.isdigit() or len(parcel_id)!=16:
+  raise ValueError("Parcel identifier must contain exactly 16 digits.")
+ url=f"https://tools.wprdc.org/property-api/v0/parcels/{parcel_id}"
+ async with httpx.AsyncClient(timeout=25) as client:
+  response=await client.get(url)
+  response.raise_for_status()
+  payload=response.json()
+ if not isinstance(payload,dict):
+  raise ValueError("Parcel provider returned an unexpected response.")
+ return {"parcel_id":parcel_id,"source":"WPRDC Property API / Allegheny County","source_status":"live","retrieved_at":datetime.now(timezone.utc).isoformat(),"provider_url":str(response.url),"provider_response":payload,"limitations":["Provider fields vary by parcel and contributing dataset.","Parcel geometry is returned only if present in the provider response.","This endpoint does not calculate a parcel appraisal or investment return."]}
