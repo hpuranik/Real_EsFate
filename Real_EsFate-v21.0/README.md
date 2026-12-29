@@ -1,26 +1,26 @@
-# Urban Intelligence — Real_EsFate v21.2
+# Urban Intelligence — Real_EsFate v21.3
 
 ## Purpose of this release
 
 Frontend runtime: Next.js 16.5.3 with React 19.3.1 (patched active-LTS line as of this release). CI runs dependency audit, TypeScript checks, and production build.
 
-The implementation directory intentionally remains named Real_EsFate-v21.0 so existing Codespaces paths and local environment files remain stable; the active release branch and API version are v21.2. Do not rename the directory as part of this update.
+The implementation directory intentionally remains named Real_EsFate-v21.0 so existing Codespaces paths and local environment files remain stable; the active release branch and API version are v21.3. Do not rename the directory as part of this update.
 
-v21.2 prioritizes the spatial and data foundation. The map now moves from census-tract context to census block groups as the user zooms in, and to individual parcel boundaries at street-level zoom. It preserves the distinction between parcel geometry, parcel records, block-group estimates, and tract-level context.
+v21.3 formalizes a parcel-first, multiscale geography model. Individual tax parcels are the finest property-level objects; Census block groups are the primary small-area statistical context; Census tracts provide broader and longitudinal context. Census blocks are not treated as the universal unit and are not required for the current MVP.
 
 ## Spatial hierarchy
 
 | Level | What it represents | v21.2 behavior |
 |---|---|---|
-| Parcel | Individual tax parcel / land lot | County parcel polygons load by map viewport at zoom 15+; click exposes parcel PIN; property records can be looked up by 16-character alphanumeric parcel ID |
+| Parcel | Primary property-level object | County parcel polygons load by map viewport at zoom 15+; click exposes parcel PIN; property records can be looked up by 16-character alphanumeric parcel ID |
 | Building / address | Structure or address point | Mapbox basemap supplies visual building/street context; separate authoritative building/address datasets are not yet ingested |
 | Street | Street network and names | Official Allegheny County centerlines and names load by viewport at zoom 13+; Mapbox basemap remains underneath |
-| Census block | Smallest decennial Census geographic unit | Not yet loaded as an analytical polygon layer |
-| Census block group | Aggregation of Census blocks | 214 configured Pittsburgh block-group geometries; selected metric choropleth uses actual stored ACS estimates |
+| Census block | Optional decennial population/housing context | Not required for the current MVP; add only for a justified use case |
+| Census block group | Primary small-area statistical context | 214 configured Pittsburgh block-group geometries; selected metric choropleth uses actual stored ACS estimates; never treated as parcel facts |
 | Census tract | Larger demographic context | Existing configured tract geometry and context |
 | Neighborhood / city | Planning and reporting context | Future roll-up layer |
 
-The 214 block-group geometries are the currently configured local coverage, not a claim of complete parcel/block coverage across the whole city. Missing geography remains visibly missing.
+The 214 block-group geometries are the currently configured local coverage, not a claim of complete coverage across the whole city. Parcel boundaries are separately sourced and loaded by viewport. Missing geography remains visibly missing. Area-level ACS statistics are never downscaled into parcel-specific facts.
 
 ## Implemented in code
 
@@ -29,7 +29,7 @@ The 214 block-group geometries are the currently configured local coverage, not 
 - POST /v1/ingestion/acs/{geography_id} retrieves one tract or block group on demand.
 - ACS estimates retain their published margins of error in context metadata.
 - GET /v1/map/geographies?level=block_group&metric=... joins persisted observations to geometry and returns coverage metadata.
-- The map renders tract context at neighborhood scale, block groups at closer zoom, official county street centerlines and labels at zoom 13+, and county parcel polygons at zoom 15+.
+- The map renders tract context at broad scale, block-group statistical context at closer zoom, official county street centerlines and labels at zoom 13+, and individual county parcel polygons at zoom 15+.
 - GET /v1/streets/geojson?bbox=west,south,east,north queries official street centerlines for the current viewport.
 - GET /v1/parcels/geojson?bbox=west,south,east,north queries only the current viewport, with a 1,000-feature response cap.
 - GET /v1/parcels/{16-character alphanumeric-id} calls the WPRDC Property API and stores an immutable raw response snapshot; GET /v1/parcels/{16-character alphanumeric-id}/history lists prior retrievals.
