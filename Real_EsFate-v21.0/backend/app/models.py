@@ -52,3 +52,13 @@ class AuditEvent(Base):
     resource: Mapped[str]=mapped_column(String(180))
     detail: Mapped[str]=mapped_column(Text,default="")
     created_at: Mapped[datetime]=mapped_column(DateTime(timezone=True),default=lambda:datetime.now(timezone.utc))
+
+class ParcelSnapshot(Base):
+    """Immutable raw parcel-provider response snapshot for provenance/history."""
+    __tablename__="parcel_snapshots"
+    id: Mapped[str]=mapped_column(String(64),primary_key=True)
+    parcel_id: Mapped[str]=mapped_column(String(20),index=True)
+    source: Mapped[str]=mapped_column(String(160))
+    source_status: Mapped[str]=mapped_column(String(30),default="live")
+    retrieved_at: Mapped[datetime]=mapped_column(DateTime(timezone=True),default=lambda:datetime.now(timezone.utc),index=True)
+    payload_json: Mapped[dict]=mapped_column("payload",JSON)
