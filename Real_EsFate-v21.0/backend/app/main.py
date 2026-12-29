@@ -135,7 +135,7 @@ async def parcel_geometries(bbox:str=Query(...,description="west,south,east,nort
  except Exception as e:raise HTTPException(502,{"message":"County parcel geometry request failed","exception_type":type(e).__name__,"detail":str(e)[:300]})
 @app.get("/v1/parcels/{parcel_id}/history")
 def parcel_history(parcel_id:str,db:Session=Depends(get_db)):
- if not parcel_id.isdigit() or len(parcel_id)!=16:raise HTTPException(422,"Parcel identifier must contain exactly 16 digits.")
+ if not parcel_id.isascii() or not parcel_id.isalnum() or len(parcel_id)!=16:raise HTTPException(422,"Parcel identifier must contain exactly 16 alphanumeric characters.")
  rows=db.query(models.ParcelSnapshot).filter_by(parcel_id=parcel_id).order_by(models.ParcelSnapshot.retrieved_at.desc()).limit(20).all()
  return {"parcel_id":parcel_id,"snapshots":[{"id":x.id,"source":x.source,"source_status":x.source_status,"retrieved_at":x.retrieved_at.isoformat()} for x in rows],"count":len(rows)}
 @app.get("/v1/parcels/{parcel_id}")
