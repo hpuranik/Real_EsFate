@@ -28,7 +28,7 @@ async def fetch_acs_tract(geoid):
     def num(key):
         try:
             value=data.get(key)
-            return float(value) if value not in (None,"","-") else None
+            return float(value) if value not in (None,"","-") and abs(float(value)) < 100000000 else None
         except (ValueError,TypeError):
             return None
     measures={
